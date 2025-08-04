@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug - Cálculo IFPUG</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .debug-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+        }
+        .debug-button {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        .debug-button:hover {
+            background: #218838;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 14px;
+            background-color: #e9ecef;
+            border: 1px solid #ced4da;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #555;
+            border-bottom: 2px solid #28a745;
+            padding-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug - Cálculo IFPUG</h1>
+        
+        <div class="debug-section">
+            <h2>1. Teste com Resposta IA Simulada</h2>
+            <button class="debug-button" onclick="testWithSimulatedAIResponse()">
+                🤖 Testar com Resposta IA Simulada
+            </button>
+            <div id="ai-response-result" class="result"></div>
+        </div>
+        
+        <div class="debug-section">
+            <h2>2. Teste Cálculo Tradicional</h2>
+            <button class="debug-button" onclick="testTraditionalCalculation()">
+                📊 Testar Cálculo Tradicional
+            </button>
+            <div id="traditional-result" class="result"></div>
+        </div>
+        
+        <div class="debug-section">
+            <h2>3. Verificar Dados de Entrada</h2>
+            <button class="debug-button" onclick="checkInputData()">
+                📋 Verificar Dados de Entrada
+            </button>
+            <div id="input-data-result" class="result"></div>
+        </div>
+        
+        <div class="debug-section">
+            <h2>4. Teste Completo do Fluxo</h2>
+            <button class="debug-button" onclick="testCompleteFlow()">
+                🔄 Testar Fluxo Completo
+            </button>
+            <div id="complete-flow-result" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        // Incluir as classes necessárias inline para evitar problemas de import
+        
+        // Classe IFPUGCalculator simplificada
+        class IFPUGCalculator {
+            constructor() {
+                this.complexityPoints = {
+                    low: { ali: 7, aie: 5, ee: 3, se: 4, ce: 3 },
+                    medium: { ali: 10, aie: 7, ee: 4, se: 5, ce: 4 },
+                    high: { ali: 15, aie: 10, ee: 6, se: 7, ce: 6 }
+                };
+                
+                this.vafFactors = {
+                    low: 1.05,
+                    medium: 1.075,
+                    high: 1.10
+                };
+            }
+            
+            calculateDetailedIFPUG(data) {
+                console.log('🧮 Calculando IFPUG detalhado:', data);
+                
+                const functionPoints = {
+                    ali: { name: "Arquivos Lógicos Internos (ALI)", points: 0 },
+                    aie: { name: "Arquivos de Interface Externa (AIE)", points: 0 },
+                    ee: { name: "Entradas Externas (EE)", points: 0 },
+                    se: { name: "Saídas Externas (SE)", points: 0 },
+                    ce: { name: "Consultas Externas (CE)", points: 0 }
+                };
+                
+                // Calcular pontos baseado em entidades
+                if (data.entities) {
+                    data.entities.forEach(entity => {
+                        const complexity = entity.complexity || 'medium';
+                        functionPoints.ali.points += this.complexityPoints[complexity].ali;
+                    });
+                }
+                
+                // Calcular pontos baseado em integrações
+                if (data.integrations) {
+                    data.integrations.forEach(integration => {
+                        const complexity = integration.complexity || 'medium';
+                        functionPoints.aie.points += this.complexityPoints[complexity].aie;
+                    });
+                }
+                
+                // Calcular pontos baseado em fluxos
+                if (data.flows) {
+                    data.flows.forEach(flow => {
+                        if (flow.steps) {
+                            flow.steps.forEach(step => {
+                                const action = step.action || step;
+                                const complexity = step.complexity || 'medium';
+                                
+                                if (typeof action === 'string') {
+                                    const actionLower = action.toLowerCase();
+                                    
+                                    if (actionLower.includes('criar') || actionLower.includes('cadastr') || 
+                                        actionLower.includes('salvar') || actionLower.includes('editar')) {
+                                        functionPoints.ee.points += this.complexityPoints[complexity].ee;
+                                    } else if (actionLower.includes('relatório') || actionLower.includes('gerar') ||
+                                              actionLower.includes('exportar')) {
+                                        functionPoints.se.points += this.complexityPoints[complexity].se;
+                                    } else if (actionLower.includes('buscar') || actionLower.includes('consultar') ||
+                                              actionLower.includes('visualizar') || actionLower.includes('listar')) {
+                                        functionPoints.ce.points += this.complexityPoints[complexity].ce;
+                                    }
+                                }
+                            });
+                        }
+                    });
+                }
+                
+                // Calcular totais
+                const unadjustedFP = Object.values(functionPoints).reduce((sum, fp) => sum + fp.points, 0);
+                const complexity = data.complexity || 'medium';
+                const vaf = this.vafFactors[complexity];
+                const adjustedFP = Math.round(unadjustedFP * vaf);
+                
+                // Calcular custo
+                const valuePerFP = 150.00;
+                const totalValue = adjustedFP * valuePerFP;
+                
+                return {
+                    functionPoints,
+                    summary: {
+                        unadjustedFP,
+                        vaf,
+                        adjustedFP
+                    },
+                    cost: {
+                        valuePerFP,
+                        totalValue
+                    }
+                };
+            }
+        }
+        
+        // Classe OpenRouterAPI simplificada
+        class OpenRouterAPI {
+            parseIFPUGResponse(text) {
+                try {
+                    console.log('🔍 Processando resposta IFPUG:', text);
+
+                    const functionPoints = {
+                        ali: { name: "Arquivos Lógicos Internos (ALI)", points: 0 },
+                        aie: { name: "Arquivos de Interface Externa (AIE)", points: 0 },
+                        ee: { name: "Entradas Externas (EE)", points: 0 },
+                        se: { name: "Saídas Externas (SE)", points: 0 },
+                        ce: { name: "Consultas Externas (CE)", points: 0 }
+                    };
+
+                    // Pontos por complexidade segundo IFPUG
+                    const complexityPoints = {
+                        low: { ali: 7, aie: 5, ee: 3, se: 4, ce: 3 },
+                        medium: { ali: 10, aie: 7, ee: 4, se: 5, ce: 4 },
+                        high: { ali: 15, aie: 10, ee: 6, se: 7, ce: 6 }
+                    };
+
+                    // Processar cada seção
+                    const sections = ['ALI_FUNCTIONS', 'AIE_FUNCTIONS', 'EE_FUNCTIONS', 'SE_FUNCTIONS', 'CE_FUNCTIONS'];
+                    const sectionMap = {
+                        'ALI_FUNCTIONS': 'ali',
+                        'AIE_FUNCTIONS': 'aie', 
+                        'EE_FUNCTIONS': 'ee',
+                        'SE_FUNCTIONS': 'se',
+                        'CE_FUNCTIONS': 'ce'
+                    };
+
+                    sections.forEach(section => {
+                        const regex = new RegExp(`${section}:\\s*([\\s\\S]*?)(?=${sections.join('|')}|COMPLEXITY_ASSESSMENT|VAF_FACTORS|$)`, 'i');
+                        const match = text.match(regex);
+                        
+                        if (match) {
+                            const sectionContent = match[1];
+                            const functionLines = sectionContent.match(/- (.+?):\s*\[Complexity:\s*(low|medium|high)\]/gi);
+                            
+                            if (functionLines) {
+                                functionLines.forEach(line => {
+                                    const functionMatch = line.match(/- (.+?):\s*\[Complexity:\s*(low|medium|high)\]/i);
+                                    if (functionMatch) {
+                                        const complexity = functionMatch[2].toLowerCase();
+                                        const fpType = sectionMap[section];
+                                        const points = complexityPoints[complexity][fpType];
+                                        functionPoints[fpType].points += points;
+                                    }
+                                });
+                            }
+                        }
+                    });
+
+                    // Extrair complexidade geral
+                    const complexityMatch = text.match(/COMPLEXITY_ASSESSMENT:\s*(low|medium|high)/i);
+                    const overallComplexity = complexityMatch ? complexityMatch[1].toLowerCase() : 'medium';
+
+                    // Calcular totais
+                    const unadjustedFP = Object.values(functionPoints).reduce((sum, fp) => sum + fp.points, 0);
+                    
+                    // Calcular VAF baseado na complexidade
+                    const vafValue = this.calculateVAFFromComplexity(overallComplexity);
+                    const adjustedFP = Math.round(unadjustedFP * vafValue);
+
+                    // Calcular estimativa de custo
+                    const valuePerFP = 150.00;
+                    const totalValue = adjustedFP * valuePerFP;
+
+                    const result = {
+                        functionPoints,
+                        summary: {
+                            unadjustedFP,
+                            vaf: vafValue,
+                            adjustedFP
+                        },
+                        cost: {
+                            valuePerFP,
+                            totalValue
+                        },
+                        aiGenerated: true,
+                        complexity: overallComplexity
+                    };
+
+                    console.log('✅ Resposta IFPUG processada com sucesso:', result);
+                    return result;
+
+                } catch (error) {
+                    console.error('❌ Erro ao processar resposta IFPUG:', error);
+                    return null;
+                }
+            }
+            
+            calculateVAFFromComplexity(complexity) {
+                const vafMap = {
+                    low: 1.05,
+                    medium: 1.075,
+                    high: 1.10
+                };
+                return vafMap[complexity] || 1.075;
+            }
+        }
+    </script>
+    
+    <script>
+        // Resposta simulada da IA no formato esperado
+        const simulatedAIResponse = `ALI_FUNCTIONS:
+- User Management: [Complexity: medium] - Gerenciamento de usuários do sistema
+- Product Catalog: [Complexity: high] - Catálogo de produtos com categorias e atributos
+- Order Management: [Complexity: high] - Gestão de pedidos e histórico de compras
+- Inventory Control: [Complexity: medium] - Controle de estoque e disponibilidade
+
+AIE_FUNCTIONS:
+- Payment Gateway: [Complexity: medium] - Interface com gateway de pagamento externo
+- Shipping API: [Complexity: low] - Interface com API de cálculo de frete
+
+EE_FUNCTIONS:
+- User Registration: [Complexity: medium] - Cadastro de novos usuários
+- Product Creation: [Complexity: high] - Criação e edição de produtos
+- Order Placement: [Complexity: high] - Criação de novos pedidos
+- Inventory Update: [Complexity: medium] - Atualização de estoque
+
+SE_FUNCTIONS:
+- Sales Report: [Complexity: high] - Relatório de vendas com gráficos
+- Inventory Report: [Complexity: medium] - Relatório de estoque
+- Order Confirmation: [Complexity: medium] - Confirmação de pedido por email
+
+CE_FUNCTIONS:
+- Product Search: [Complexity: medium] - Busca de produtos por filtros
+- Order Status: [Complexity: low] - Consulta de status do pedido
+- User Profile: [Complexity: low] - Visualização do perfil do usuário
+
+COMPLEXITY_ASSESSMENT: medium
+VAF_FACTORS: Integration with external systems, user interface complexity, data processing requirements`;
+
+        function testWithSimulatedAIResponse() {
+            const resultDiv = document.getElementById('ai-response-result');
+            resultDiv.textContent = 'Testando com resposta IA simulada...\n\n';
+            
+            try {
+                // Usar a função parseIFPUGResponse do openrouter-api.js
+                const openRouter = new OpenRouterAPI();
+                const result = openRouter.parseIFPUGResponse(simulatedAIResponse);
+                
+                resultDiv.textContent += 'RESULTADO DO PARSING:\n';
+                resultDiv.textContent += JSON.stringify(result, null, 2);
+                
+                if (result && result.summary && result.summary.adjustedFP > 0) {
+                    resultDiv.textContent += '\n\n✅ SUCESSO: Cálculo IFPUG gerou ' + result.summary.adjustedFP + ' pontos de função!';
+                } else {
+                    resultDiv.textContent += '\n\n❌ PROBLEMA: Cálculo IFPUG resultou em 0 pontos de função!';
+                }
+                
+            } catch (error) {
+                resultDiv.textContent += '\n\n❌ ERRO: ' + error.message;
+                console.error('Erro no teste:', error);
+            }
+        }
+        
+        function testTraditionalCalculation() {
+            const resultDiv = document.getElementById('traditional-result');
+            resultDiv.textContent = 'Testando cálculo tradicional...\n\n';
+            
+            try {
+                // Dados de teste para o cálculo tradicional
+                const testData = {
+                    roles: [
+                        {
+                            title: "Administrador",
+                            description: "Gerencia produtos e usuários",
+                            permissions: ["manage_products", "manage_users"]
+                        },
+                        {
+                            title: "Cliente", 
+                            description: "Realiza compras",
+                            permissions: ["view_products", "purchase"]
+                        }
+                    ],
+                    flows: [
+                        {
+                            title: "Cadastro de Produto",
+                            steps: [
+                                { action: "Login no sistema", complexity: "low" },
+                                { action: "Acessar painel admin", complexity: "medium" },
+                                { action: "Criar produto", complexity: "high" },
+                                { action: "Salvar produto", complexity: "medium" }
+                            ]
+                        },
+                        {
+                            title: "Processo de Compra",
+                            steps: [
+                                { action: "Navegar produtos", complexity: "medium" },
+                                { action: "Adicionar ao carrinho", complexity: "medium" },
+                                { action: "Finalizar compra", complexity: "high" }
+                            ]
+                        }
+                    ],
+                    entities: [
+                        { name: "User", attributes: 8, relationships: 3 },
+                        { name: "Product", attributes: 12, relationships: 5 },
+                        { name: "Order", attributes: 10, relationships: 4 }
+                    ],
+                    integrations: [
+                        { name: "Payment Gateway", complexity: "medium" },
+                        { name: "Shipping API", complexity: "low" }
+                    ]
+                };
+                
+                const calculator = new IFPUGCalculator();
+                const result = calculator.calculateDetailedIFPUG(testData);
+                
+                resultDiv.textContent += 'RESULTADO DO CÁLCULO TRADICIONAL:\n';
+                resultDiv.textContent += JSON.stringify(result, null, 2);
+                
+                if (result && result.summary && result.summary.adjustedFP > 0) {
+                    resultDiv.textContent += '\n\n✅ SUCESSO: Cálculo tradicional gerou ' + result.summary.adjustedFP + ' pontos de função!';
+                } else {
+                    resultDiv.textContent += '\n\n❌ PROBLEMA: Cálculo tradicional resultou em 0 pontos de função!';
+                }
+                
+            } catch (error) {
+                resultDiv.textContent += '\n\n❌ ERRO: ' + error.message;
+                console.error('Erro no teste tradicional:', error);
+            }
+        }
+        
+        function checkInputData() {
+            const resultDiv = document.getElementById('input-data-result');
+            resultDiv.textContent = 'Verificando dados de entrada...\n\n';
+            
+            // Simular dados que vêm do localStorage
+            const mockStructureData = {
+                projectTitle: "Sistema E-commerce",
+                category: "e-commerce", 
+                complexity: "medium",
+                roles: [
+                    {
+                        title: "Administrador",
+                        description: "Gerencia o sistema"
+                    },
+                    {
+                        title: "Cliente",
+                        description: "Realiza compras"
+                    }
+                ],
+                flows: [
+                    {
+                        title: "Fluxo de Compra",
+                        steps: ["Login", "Navegar", "Comprar", "Pagar"]
+                    }
+                ]
+            };
+            
+            resultDiv.textContent += 'DADOS DE ENTRADA SIMULADOS:\n';
+            resultDiv.textContent += JSON.stringify(mockStructureData, null, 2);
+            
+            // Verificar se os dados estão no formato correto
+            const hasRoles = mockStructureData.roles && mockStructureData.roles.length > 0;
+            const hasFlows = mockStructureData.flows && mockStructureData.flows.length > 0;
+            
+            resultDiv.textContent += '\n\nVERIFICAÇÃO:\n';
+            resultDiv.textContent += '✓ Tem papéis: ' + hasRoles + '\n';
+            resultDiv.textContent += '✓ Tem fluxos: ' + hasFlows + '\n';
+            resultDiv.textContent += '✓ Tem título: ' + !!mockStructureData.projectTitle + '\n';
+            resultDiv.textContent += '✓ Tem categoria: ' + !!mockStructureData.category + '\n';
+            
+            if (hasRoles && hasFlows) {
+                resultDiv.textContent += '\n✅ Dados de entrada estão válidos!';
+            } else {
+                resultDiv.textContent += '\n❌ Dados de entrada estão incompletos!';
+            }
+        }
+        
+        function testCompleteFlow() {
+            const resultDiv = document.getElementById('complete-flow-result');
+            resultDiv.textContent = 'Testando fluxo completo...\n\n';
+            
+            // Simular o fluxo completo como no index.html
+            const mockData = {
+                projectTitle: "Sistema E-commerce",
+                category: "e-commerce",
+                complexity: "medium",
+                roles: [
+                    {
+                        title: "Administrador",
+                        description: "Gerencia produtos e usuários"
+                    },
+                    {
+                        title: "Cliente", 
+                        description: "Realiza compras"
+                    }
+                ],
+                flows: [
+                    {
+                        title: "Cadastro de Produto",
+                        steps: ["Login", "Acessar painel", "Criar produto", "Salvar"]
+                    },
+                    {
+                        title: "Processo de Compra",
+                        steps: ["Navegar", "Selecionar", "Carrinho", "Pagamento"]
+                    }
+                ]
+            };
+            
+            resultDiv.textContent += 'PASSO 1: Dados de entrada\n';
+            resultDiv.textContent += JSON.stringify(mockData, null, 2);
+            
+            resultDiv.textContent += '\n\nPASSO 2: Tentando cálculo com IA (simulado)...\n';
+            
+            try {
+                const openRouter = new OpenRouterAPI();
+                const aiResult = openRouter.parseIFPUGResponse(simulatedAIResponse);
+                
+                if (aiResult && aiResult.summary && aiResult.summary.adjustedFP > 0) {
+                    resultDiv.textContent += '✅ Cálculo com IA: ' + aiResult.summary.adjustedFP + ' pontos\n';
+                    resultDiv.textContent += JSON.stringify(aiResult, null, 2);
+                } else {
+                    resultDiv.textContent += '❌ Cálculo com IA falhou, tentando tradicional...\n';
+                    
+                    // Fallback para cálculo tradicional
+                    const calculator = new IFPUGCalculator();
+                    const traditionalResult = calculator.calculateDetailedIFPUG(mockData);
+                    
+                    if (traditionalResult && traditionalResult.summary && traditionalResult.summary.adjustedFP > 0) {
+                        resultDiv.textContent += '✅ Cálculo tradicional: ' + traditionalResult.summary.adjustedFP + ' pontos\n';
+                        resultDiv.textContent += JSON.stringify(traditionalResult, null, 2);
+                    } else {
+                        resultDiv.textContent += '❌ Ambos os cálculos falharam!';
+                    }
+                }
+                
+            } catch (error) {
+                resultDiv.textContent += '\n\n❌ ERRO no fluxo completo: ' + error.message;
+                console.error('Erro no fluxo completo:', error);
+            }
+        }
+    </script>
+</body>
+</html>

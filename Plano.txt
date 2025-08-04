@@ -1,0 +1,846 @@
+# Planejamento Técnico - Gerador de Proposta com OpenRouter/Qwen Coder
+
+## 1. Estrutura JSON Completa para Firebase
+
+### Documento Principal - `/proposals/{proposalId}`
+```json
+{
+  "proposalId": "lqr8k4m-a3b2c1",
+  "metadata": {
+    "createdAt": "2024-01-15T10:30:00Z",
+    "updatedAt": "2024-01-15T10:30:00Z",
+    "version": "1.0",
+    "status": "active",
+    "generationTime": 4500, // tempo em ms
+    "aiModel": "claude-3-sonnet", // ou outro modelo usado
+    "source": "web-generator"
+  },
+  
+  "project": {
+    "scope": "Crie a estrutura para um e-commerce de produtos artesanais. O sistema deve ter um administrador que gerencia produtos e clientes que realizam compras.",
+    "title": "E-commerce de Produtos Artesanais", // gerado pela IA
+    "category": "e-commerce", // classificado pela IA
+    "complexity": "medium", // low, medium, high
+    "estimatedDuration": 45, // dias úteis
+    "technologies": ["React", "Node.js", "PostgreSQL", "Stripe"] // sugerido pela IA
+  },
+  
+  "analysis": {
+    "roles": [
+      {
+        "id": "admin",
+        "title": "Administrador",
+        "description": "Gerencia todo o sistema, cadastra novos produtos e visualiza relatórios de vendas",
+        "permissions": [
+          "manage_products",
+          "view_reports", 
+          "manage_users",
+          "system_settings"
+        ],
+        "complexity": "high"
+      },
+      {
+        "id": "customer",
+        "title": "Cliente",
+        "description": "Navega pelo e-commerce, realiza compras e acompanha pedidos",
+        "permissions": [
+          "view_products",
+          "add_to_cart",
+          "checkout",
+          "track_orders"
+        ],
+        "complexity": "medium"
+      }
+    ],
+    
+    "flows": [
+      {
+        "id": "purchase_flow",
+        "title": "Fluxo de Compra",
+        "actor": "customer",
+        "type": "primary",
+        "steps": [
+          {
+            "order": 1,
+            "action": "Acessar o site e fazer login",
+            "screen": "login_page",
+            "complexity": "low"
+          },
+          {
+            "order": 2,
+            "action": "Navegar e buscar produtos",
+            "screen": "product_listing",
+            "complexity": "medium"
+          },
+          {
+            "order": 3,
+            "action": "Adicionar produtos ao carrinho",
+            "screen": "product_detail",
+            "complexity": "medium"
+          },
+          {
+            "order": 4,
+            "action": "Revisar carrinho e aplicar cupons",
+            "screen": "shopping_cart",
+            "complexity": "medium"
+          },
+          {
+            "order": 5,
+            "action": "Preencher dados de entrega e pagamento",
+            "screen": "checkout",
+            "complexity": "high"
+          },
+          {
+            "order": 6,
+            "action": "Confirmar pedido e receber confirmação",
+            "screen": "order_confirmation",
+            "complexity": "low"
+          }
+        ],
+        "alternativeFlows": [
+          "Pagamento recusado",
+          "Produto fora de estoque",
+          "Cupom inválido"
+        ]
+      },
+      {
+        "id": "product_management",
+        "title": "Gerenciamento de Produtos",
+        "actor": "admin",
+        "type": "primary",
+        "steps": [
+          {
+            "order": 1,
+            "action": "Acessar painel administrativo",
+            "screen": "admin_dashboard",
+            "complexity": "low"
+          },
+          {
+            "order": 2,
+            "action": "Navegar para seção de produtos",
+            "screen": "product_management",
+            "complexity": "medium"
+          },
+          {
+            "order": 3,
+            "action": "Criar/Editar produto com imagens",
+            "screen": "product_form",
+            "complexity": "high"
+          },
+          {
+            "order": 4,
+            "action": "Definir preços e estoque",
+            "screen": "pricing_inventory",
+            "complexity": "medium"
+          },
+          {
+            "order": 5,
+            "action": "Publicar produto",
+            "screen": "product_management",
+            "complexity": "low"
+          }
+        ]
+      }
+    ],
+    
+    "entities": [
+      {
+        "name": "User",
+        "attributes": 8,
+        "relationships": 3,
+        "complexity": "medium"
+      },
+      {
+        "name": "Product", 
+        "attributes": 12,
+        "relationships": 4,
+        "complexity": "high"
+      },
+      {
+        "name": "Order",
+        "attributes": 10,
+        "relationships": 5,
+        "complexity": "high"
+      },
+      {
+        "name": "Category",
+        "attributes": 4,
+        "relationships": 1,
+        "complexity": "low"
+      }
+    ],
+    
+    "integrations": [
+      {
+        "name": "Payment Gateway",
+        "type": "payment",
+        "complexity": "high",
+        "provider": "Stripe/PagSeguro"
+      },
+      {
+        "name": "Email Service",
+        "type": "notification",
+        "complexity": "medium",
+        "provider": "SendGrid"
+      },
+      {
+        "name": "SMS Notifications",
+        "type": "notification",
+        "complexity": "low",
+        "provider": "Twilio"
+      }
+    ]
+  },
+  
+  "ifpug": {
+    "functions": {
+      "ali": {
+        "name": "Arquivos Lógicos Internos",
+        "description": "Tabelas e dados mantidos pela aplicação",
+        "items": [
+          { "name": "Usuários", "complexity": "medium", "points": 10 },
+          { "name": "Produtos", "complexity": "high", "points": 15 },
+          { "name": "Pedidos", "complexity": "high", "points": 15 },
+          { "name": "Categorias", "complexity": "low", "points": 7 },
+          { "name": "Configurações", "complexity": "low", "points": 7 }
+        ],
+        "totalPoints": 54
+      },
+      "aie": {
+        "name": "Arquivos de Interface Externa",
+        "description": "Dados referenciados de sistemas externos",
+        "items": [
+          { "name": "Gateway Pagamento", "complexity": "high", "points": 10 },
+          { "name": "CEP/Endereços", "complexity": "low", "points": 5 },
+          { "name": "Câmbio/Moeda", "complexity": "low", "points": 5 }
+        ],
+        "totalPoints": 20
+      },
+      "ee": {
+        "name": "Entradas Externas",
+        "description": "Funcionalidades que alteram dados",
+        "items": [
+          { "name": "Cadastro de Usuário", "complexity": "medium", "points": 4 },
+          { "name": "Login/Logout", "complexity": "low", "points": 3 },
+          { "name": "Adicionar ao Carrinho", "complexity": "medium", "points": 4 },
+          { "name": "Finalizar Compra", "complexity": "high", "points": 6 },
+          { "name": "CRUD Produtos", "complexity": "high", "points": 6 },
+          { "name": "Aplicar Cupom", "complexity": "medium", "points": 4 }
+        ],
+        "totalPoints": 27
+      },
+      "se": {
+        "name": "Saídas Externas",
+        "description": "Relatórios e processamentos com saída",
+        "items": [
+          { "name": "Relatório de Vendas", "complexity": "high", "points": 7 },
+          { "name": "Email Confirmação", "complexity": "medium", "points": 5 },
+          { "name": "Nota Fiscal", "complexity": "high", "points": 7 },
+          { "name": "Exportar Produtos", "complexity": "medium", "points": 5 }
+        ],
+        "totalPoints": 24
+      },
+      "ce": {
+        "name": "Consultas Externas",
+        "description": "Telas de consulta sem alteração",
+        "items": [
+          { "name": "Listagem Produtos", "complexity": "medium", "points": 4 },
+          { "name": "Detalhes Produto", "complexity": "low", "points": 3 },
+          { "name": "Histórico Pedidos", "complexity": "medium", "points": 4 },
+          { "name": "Rastreamento", "complexity": "low", "points": 3 },
+          { "name": "Dashboard Admin", "complexity": "high", "points": 6 }
+        ],
+        "totalPoints": 20
+      }
+    },
+    
+    "calculation": {
+      "unadjustedFP": 145,
+      "vaf": {
+        "value": 1.075,
+        "factors": {
+          "dataComm": 3,
+          "distributedData": 2,
+          "performance": 3,
+          "heavilyUsed": 3,
+          "transactionRate": 3,
+          "onlineDataEntry": 4,
+          "endUserEfficiency": 4,
+          "onlineUpdate": 3,
+          "complexProcessing": 3,
+          "reusability": 3,
+          "installationEase": 2,
+          "operationalEase": 3,
+          "multipleSites": 2,
+          "changeability": 3
+        },
+        "totalInfluence": 41
+      },
+      "adjustedFP": 156
+    }
+  },
+  
+  "estimation": {
+    "functionPoints": 156,
+    "hoursPerFP": 8,
+    "totalHours": 1248,
+    "teamSize": 2,
+    "dailyHours": 8,
+    "workingDays": 78,
+    "calendarDays": 109,
+    "weeksEstimate": 15.6,
+    
+    "effort": {
+      "development": {
+        "percentage": 0.65,
+        "hours": 811
+      },
+      "testing": {
+        "percentage": 0.20,
+        "hours": 250
+      },
+      "projectManagement": {
+        "percentage": 0.15,
+        "hours": 187
+      }
+    }
+  },
+  
+  "pricing": {
+    "currency": "BRL",
+    "valuePerFP": 150.00,
+    "baseValue": 23400.00,
+    "adjustments": {
+      "complexity": 1.0,
+      "urgency": 1.0,
+      "technology": 1.0
+    },
+    "subtotal": 23400.00,
+    "discount": {
+      "type": "none",
+      "percentage": 0,
+      "value": 0
+    },
+    "totalValue": 23400.00,
+    "paymentMethod": "50-50",
+    "paymentDetails": {
+      "installments": [
+        {
+          "number": 1,
+          "description": "50% na aprovação",
+          "value": 11700.00,
+          "dueDate": "upon_approval"
+        },
+        {
+          "number": 2,
+          "description": "50% na entrega",
+          "value": 11700.00,
+          "dueDate": "upon_delivery"
+        }
+      ]
+    }
+  }
+}
+```
+
+## 2. Integração com OpenRouter
+
+### 2.1 Configuração
+```javascript
+// openrouter-config.js
+const OPENROUTER_API_KEY = 'sk-or-...'; // sua chave
+const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1/chat/completions';
+
+const AI_CONFIG = {
+    model: 'anthropic/claude-3-sonnet', // ou 'openai/gpt-4'
+    temperature: 0.7,
+    max_tokens: 4000,
+    headers: {
+        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+        'HTTP-Referer': 'https://evopropostas.web.app',
+        'X-Title': 'Gerador de Propostas'
+    }
+};
+```
+
+### 2.2 Função de Geração via IA
+```javascript
+// ai-generator.js
+async function generateProjectAnalysis(projectScope) {
+    const systemPrompt = `Você é um analista de sistemas especializado em estimativas de projeto.
+    Analise o escopo fornecido e retorne um JSON estruturado com:
+    - Título do projeto
+    - Papéis de usuário (2-4)
+    - Fluxos principais (2-5)
+    - Entidades de dados
+    - Complexidade geral
+    - Tecnologias sugeridas`;
+
+    const userPrompt = `Analise este escopo e gere uma estrutura completa de projeto:
+    
+    "${projectScope}"
+    
+    Retorne APENAS um JSON válido seguindo exatamente este formato:
+    {
+        "projectTitle": "Nome do Projeto",
+        "category": "tipo-de-projeto",
+        "complexity": "low|medium|high",
+        "estimatedScreens": numero,
+        "suggestedTech": ["tech1", "tech2"],
+        "roles": [
+            {
+                "id": "role_id",
+                "title": "Nome do Papel",
+                "description": "Descrição",
+                "permissions": ["perm1", "perm2"],
+                "complexity": "low|medium|high"
+            }
+        ],
+        "flows": [
+            {
+                "id": "flow_id",
+                "title": "Nome do Fluxo",
+                "actor": "role_id",
+                "type": "primary|secondary",
+                "steps": [
+                    {
+                        "order": 1,
+                        "action": "Descrição da ação",
+                        "screen": "nome_tela",
+                        "complexity": "low|medium|high"
+                    }
+                ]
+            }
+        ],
+        "entities": [
+            {
+                "name": "EntityName",
+                "attributes": numero_atributos,
+                "relationships": numero_relacionamentos,
+                "complexity": "low|medium|high"
+            }
+        ],
+        "integrations": [
+            {
+                "name": "Nome da Integração",
+                "type": "payment|notification|data|auth",
+                "complexity": "low|medium|high"
+            }
+        ]
+    }`;
+
+    try {
+        const response = await fetch(OPENROUTER_BASE_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...AI_CONFIG.headers
+            },
+            body: JSON.stringify({
+                model: AI_CONFIG.model,
+                messages: [
+                    { role: 'system', content: systemPrompt },
+                    { role: 'user', content: userPrompt }
+                ],
+                temperature: AI_CONFIG.temperature,
+                max_tokens: AI_CONFIG.max_tokens
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`OpenRouter error: ${response.status}`);
+        }
+
+        const data = await response.json();
+        const content = data.choices[0].message.content;
+        
+        // Extrair JSON da resposta
+        const jsonMatch = content.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+            throw new Error('Resposta da IA não contém JSON válido');
+        }
+        
+        return JSON.parse(jsonMatch[0]);
+    } catch (error) {
+        console.error('Erro ao chamar OpenRouter:', error);
+        throw error;
+    }
+}
+```
+
+### 2.3 Cálculo IFPUG Baseado na Análise
+```javascript
+// ifpug-calculator.js
+function calculateDetailedIFPUG(analysisData) {
+    const { roles, flows, entities, integrations } = analysisData;
+    
+    // Pontos base por complexidade
+    const COMPLEXITY_POINTS = {
+        low: { ali: 7, aie: 5, ee: 3, se: 4, ce: 3 },
+        medium: { ali: 10, aie: 7, ee: 4, se: 5, ce: 4 },
+        high: { ali: 15, aie: 10, ee: 6, se: 7, ce: 6 }
+    };
+    
+    const ifpugData = {
+        ali: { 
+            name: "Arquivos Lógicos Internos",
+            items: [],
+            totalPoints: 0
+        },
+        aie: {
+            name: "Arquivos de Interface Externa", 
+            items: [],
+            totalPoints: 0
+        },
+        ee: {
+            name: "Entradas Externas",
+            items: [],
+            totalPoints: 0
+        },
+        se: {
+            name: "Saídas Externas",
+            items: [],
+            totalPoints: 0
+        },
+        ce: {
+            name: "Consultas Externas",
+            items: [],
+            totalPoints: 0
+        }
+    };
+    
+    // ALI - Baseado nas entidades
+    entities.forEach(entity => {
+        const points = COMPLEXITY_POINTS[entity.complexity].ali;
+        ifpugData.ali.items.push({
+            name: entity.name,
+            complexity: entity.complexity,
+            points: points
+        });
+        ifpugData.ali.totalPoints += points;
+    });
+    
+    // AIE - Baseado nas integrações
+    integrations.forEach(integration => {
+        const points = COMPLEXITY_POINTS[integration.complexity].aie;
+        ifpugData.aie.items.push({
+            name: integration.name,
+            complexity: integration.complexity,
+            points: points
+        });
+        ifpugData.aie.totalPoints += points;
+    });
+    
+    // EE, SE, CE - Baseado nos fluxos
+    flows.forEach(flow => {
+        flow.steps.forEach(step => {
+            // Determinar tipo baseado na ação
+            let type = 'ee'; // default
+            let functionName = `${flow.title} - ${step.action}`;
+            
+            if (step.action.toLowerCase().includes('visualizar') || 
+                step.action.toLowerCase().includes('listar') ||
+                step.action.toLowerCase().includes('consultar')) {
+                type = 'ce';
+            } else if (step.action.toLowerCase().includes('relatório') ||
+                       step.action.toLowerCase().includes('exportar') ||
+                       step.action.toLowerCase().includes('gerar')) {
+                type = 'se';
+            }
+            
+            const points = COMPLEXITY_POINTS[step.complexity][type];
+            ifpugData[type].items.push({
+                name: functionName,
+                complexity: step.complexity,
+                points: points
+            });
+            ifpugData[type].totalPoints += points;
+        });
+    });
+    
+    // Calcular totais
+    let unadjustedFP = 0;
+    for (let key in ifpugData) {
+        unadjustedFP += ifpugData[key].totalPoints;
+    }
+    
+    // VAF simplificado baseado na complexidade geral
+    const complexityVAF = {
+        low: 0.95,
+        medium: 1.075,
+        high: 1.15
+    };
+    
+    const vaf = complexityVAF[analysisData.complexity] || 1.075;
+    const adjustedFP = Math.round(unadjustedFP * vaf);
+    
+    return {
+        functions: ifpugData,
+        calculation: {
+            unadjustedFP: unadjustedFP,
+            vaf: {
+                value: vaf,
+                factors: {} // pode ser expandido depois
+            },
+            adjustedFP: adjustedFP
+        }
+    };
+}
+```
+
+## 3. Fluxo Completo de Salvamento
+
+```javascript
+// main.js - Função principal de salvamento
+async function saveProposal() {
+    try {
+        loadingOverlay.classList.remove('hidden');
+        
+        // Montar objeto completo
+        const proposalId = generateProposalId();
+        const now = new Date().toISOString();
+        
+        const proposalData = {
+            proposalId: proposalId,
+            metadata: {
+                createdAt: now,
+                updatedAt: now,
+                version: "1.0",
+                status: "active",
+                generationTime: Date.now() - startTime,
+                aiModel: AI_CONFIG.model,
+                source: "web-generator"
+            },
+            project: {
+                scope: projectData.projectScope,
+                title: projectData.analysis.projectTitle,
+                category: projectData.analysis.category,
+                complexity: projectData.analysis.complexity,
+                estimatedDuration: Math.ceil(projectData.estimation.workingDays),
+                technologies: projectData.analysis.suggestedTech
+            },
+            analysis: {
+                roles: projectData.analysis.roles,
+                flows: projectData.analysis.flows,
+                entities: projectData.analysis.entities,
+                integrations: projectData.analysis.integrations
+            },
+            ifpug: projectData.ifpug,
+            estimation: calculateEstimation(projectData.ifpug.calculation.adjustedFP),
+            pricing: calculatePricing(
+                projectData.ifpug.calculation.adjustedFP,
+                document.getElementById('payment-method').value
+            )
+        };
+        
+        // Salvar no Firestore
+        await db.collection('proposals').doc(proposalId).set(proposalData);
+        
+        // Log para analytics (opcional)
+        await db.collection('analytics').add({
+            type: 'proposal_created',
+            proposalId: proposalId,
+            timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+            functionPoints: proposalData.ifpug.calculation.adjustedFP,
+            totalValue: proposalData.pricing.totalValue
+        });
+        
+        // Redirecionar
+        window.location.href = `https://evopropostas.web.app/${proposalId}`;
+        
+    } catch (error) {
+        console.error('Erro ao salvar:', error);
+        showError('Erro ao salvar proposta. Tente novamente.');
+        loadingOverlay.classList.add('hidden');
+    }
+}
+
+// Funções auxiliares
+function calculateEstimation(adjustedFP) {
+    const hoursPerFP = 8;
+    const totalHours = adjustedFP * hoursPerFP;
+    const teamSize = 2;
+    const dailyHours = 8;
+    const workingDays = totalHours / (teamSize * dailyHours);
+    
+    return {
+        functionPoints: adjustedFP,
+        hoursPerFP: hoursPerFP,
+        totalHours: totalHours,
+        teamSize: teamSize,
+        dailyHours: dailyHours,
+        workingDays: Math.ceil(workingDays),
+        calendarDays: Math.ceil(workingDays * 1.4), // adiciona fins de semana
+        weeksEstimate: (workingDays / 5).toFixed(1),
+        effort: {
+            development: {
+                percentage: 0.65,
+                hours: Math.round(totalHours * 0.65)
+            },
+            testing: {
+                percentage: 0.20,
+                hours: Math.round(totalHours * 0.20)
+            },
+            projectManagement: {
+                percentage: 0.15,
+                hours: Math.round(totalHours * 0.15)
+            }
+        }
+    };
+}
+
+function calculatePricing(adjustedFP, paymentMethod) {
+    const valuePerFP = 150.00;
+    const baseValue = adjustedFP * valuePerFP;
+    
+    let discount = 0;
+    if (paymentMethod === '100-10off') {
+        discount = baseValue * 0.10;
+    }
+    
+    const totalValue = baseValue - discount;
+    
+    // Definir parcelas baseado no método
+    let installments = [];
+    switch(paymentMethod) {
+        case '50-50':
+            installments = [
+                {
+                    number: 1,
+                    description: "50% na aprovação",
+                    value: totalValue / 2,
+                    dueDate: "upon_approval"
+                },
+                {
+                    number: 2,
+                    description: "50% na entrega",
+                    value: totalValue / 2,
+                    dueDate: "upon_delivery"
+                }
+            ];
+            break;
+        case '3x':
+            const monthlyValue = totalValue / 3;
+            installments = [
+                {
+                    number: 1,
+                    description: "Parcela 1/3",
+                    value: monthlyValue,
+                    dueDate: "upon_approval"
+                },
+                {
+                    number: 2,
+                    description: "Parcela 2/3",
+                    value: monthlyValue,
+                    dueDate: "30_days"
+                },
+                {
+                    number: 3,
+                    description: "Parcela 3/3",
+                    value: monthlyValue,
+                    dueDate: "60_days"
+                }
+            ];
+            break;
+        case '100-10off':
+            installments = [
+                {
+                    number: 1,
+                    description: "100% à vista com 10% desconto",
+                    value: totalValue,
+                    dueDate: "upon_approval"
+                }
+            ];
+            break;
+    }
+    
+    return {
+        currency: "BRL",
+        valuePerFP: valuePerFP,
+        baseValue: baseValue,
+        adjustments: {
+            complexity: 1.0,
+            urgency: 1.0,
+            technology: 1.0
+        },
+        subtotal: baseValue,
+        discount: {
+            type: paymentMethod === '100-10off' ? 'early_payment' : 'none',
+            percentage: paymentMethod === '100-10off' ? 10 : 0,
+            value: discount
+        },
+        totalValue: totalValue,
+        paymentMethod: paymentMethod,
+        paymentDetails: {
+            installments: installments
+        }
+    };
+}
+```
+
+## 4. Configuração do Firebase
+
+### 4.1 Regras do Firestore
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Propostas
+    match /proposals/{proposalId} {
+      allow read: if true; // Público pode ler com o ID
+      allow create: if true; // MVP: qualquer um pode criar
+      allow update: if false; // Propostas são imutáveis
+      allow delete: if false; // Não permite deletar
+    }
+    
+    // Analytics (opcional)
+    match /analytics/{document} {
+      allow read: if false; // Privado
+      allow write: if true; // Permite logging
+    }
+  }
+}
+```
+
+### 4.2 Índices Recomendados
+```json
+{
+  "indexes": [
+    {
+      "collectionGroup": "proposals",
+      "fields": [
+        { "fieldPath": "metadata.createdAt", "order": "DESCENDING" },
+        { "fieldPath": "metadata.status", "order": "ASCENDING" }
+      ]
+    }
+  ]
+}
+```
+
+## 5. Checklist de Implementação
+
+### Semana 1 - Setup e Integração
+- [ ] Configurar projeto no Firebase Console
+- [ ] Obter API key do OpenRouter
+- [ ] Implementar função `generateProposalId()`
+- [ ] Criar estrutura base do JSON
+- [ ] Testar conexão com Firestore
+- [ ] Implementar loading states
+
+### Semana 2 - IA e Cálculos
+- [ ] Integrar OpenRouter/Qwen Coder
+- [ ] Criar prompts otimizados
+- [ ] Implementar parser de resposta JSON
+- [ ] Desenvolver calculadora IFPUG
+- [ ] Adicionar tratamento de erros
+- [ ] Testes com diferentes escopos
+
+### Semana 3 - Refinamento e Deploy
+- [ ] Validações de entrada (mínimo 50 caracteres)
+- [ ] Melhorar feedback visual
+- [ ] Otimizar prompts baseado em testes
+- [ ] Deploy no Firebase Hosting
+- [ ] Configurar domínio
+- [ ] Monitoramento básico
+
+Este plano foca especificamente na implementação do MVP com todos os detalhes técnicos necessários para começar o desenvolvimento imediatamente.

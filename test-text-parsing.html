@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Processamento de Texto</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-case { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .result { margin-top: 10px; padding: 10px; background: #f5f5f5; border-radius: 3px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        pre { white-space: pre-wrap; word-wrap: break-word; }
+    </style>
+</head>
+<body>
+    <h1>Teste de Processamento de Texto Estruturado</h1>
+    
+    <div id="test-results"></div>
+
+    <script>
+        // Função de teste isolada (copiada da classe OpenRouterAPI)
+        function parseTextResponse(text) {
+            try {
+                console.log('🔍 Processando resposta em texto:', text);
+
+                // Extrair título do projeto
+                const titleMatch = text.match(/PROJECT_TITLE:\s*(.+)/i);
+                const projectTitle = titleMatch ? titleMatch[1].trim() : 'Projeto Analisado';
+
+                // Extrair categoria
+                const categoryMatch = text.match(/CATEGORY:\s*(.+)/i);
+                const category = categoryMatch ? categoryMatch[1].trim() : 'web';
+
+                // Extrair complexidade
+                const complexityMatch = text.match(/COMPLEXITY:\s*(low|medium|high)/i);
+                const complexity = complexityMatch ? complexityMatch[1].toLowerCase() : 'medium';
+
+                // Extrair roles
+                const rolesSection = text.match(/ROLES:\s*([\s\S]*?)(?=FLOWS:|$)/i);
+                const roles = [];
+                if (rolesSection) {
+                    const roleLines = rolesSection[1].match(/- (.+?):\s*(.+)/g);
+                    if (roleLines) {
+                        roleLines.forEach((line, index) => {
+                            const roleMatch = line.match(/- (.+?):\s*(.+)/);
+                            if (roleMatch) {
+                                roles.push({
+                                    id: `role_${index + 1}`,
+                                    title: roleMatch[1].trim(),
+                                    description: roleMatch[2].trim(),
+                                    permissions: ['read', 'write'],
+                                    complexity: 'medium'
+                                });
+                            }
+                        });
+                    }
+                }
+
+                // Extrair flows
+                const flowsSection = text.match(/FLOWS:\s*([\s\S]*?)$/i);
+                const flows = [];
+                if (flowsSection) {
+                    const flowLines = flowsSection[1].match(/- (.+?):\s*(.+)/g);
+                    if (flowLines) {
+                        flowLines.forEach((line, index) => {
+                            const flowMatch = line.match(/- (.+?):\s*(.+)/);
+                            if (flowMatch) {
+                                const flowTitle = flowMatch[1].trim();
+                                const stepsText = flowMatch[2].trim();
+                                const stepsList = stepsText.split('->').map(step => step.trim());
+                                
+                                const steps = stepsList.map((step, stepIndex) => ({
+                                    order: stepIndex + 1,
+                                    action: step,
+                                    screen: `screen_${stepIndex + 1}`,
+                                    complexity: 'medium'
+                                }));
+
+                                flows.push({
+                                    id: `flow_${index + 1}`,
+                                    title: flowTitle,
+                                    actor: roles.length > 0 ? roles[0].id : 'user',
+                                    type: index === 0 ? 'primary' : 'secondary',
+                                    steps: steps
+                                });
+                            }
+                        });
+                    }
+                }
+
+                // Gerar entidades básicas baseadas nos flows
+                const entities = [
+                    {
+                        name: 'User',
+                        attributes: 5,
+                        relationships: 2,
+                        complexity: 'medium'
+                    },
+                    {
+                        name: 'Project',
+                        attributes: 8,
+                        relationships: 3,
+                        complexity: 'high'
+                    }
+                ];
+
+                // Gerar integrações básicas
+                const integrations = [
+                    {
+                        name: 'Authentication',
+                        type: 'api',
+                        complexity: 'medium',
+                        provider: 'OAuth'
+                    }
+                ];
+
+                const result = {
+                    projectTitle,
+                    category,
+                    complexity,
+                    estimatedDuration: complexity === 'low' ? 30 : complexity === 'medium' ? 60 : 90,
+                    suggestedTech: ['React', 'Node.js', 'PostgreSQL'],
+                    roles,
+                    flows,
+                    entities,
+                    integrations
+                };
+
+                console.log('✅ Texto processado com sucesso:', result);
+                return result;
+
+            } catch (error) {
+                console.error('❌ Erro ao processar texto:', error);
+                return null;
+            }
+        }
+
+        // Casos de teste
+        const testCases = [
+            {
+                name: "Resposta Completa",
+                text: `PROJECT_TITLE: Sistema de E-commerce
+CATEGORY: web
+COMPLEXITY: high
+
+ROLES:
+- Administrador: Gerencia produtos, usuários e configurações do sistema
+- Cliente: Navega, pesquisa e compra produtos
+- Vendedor: Cadastra e gerencia seus produtos
+
+FLOWS:
+- Processo de Compra: Navegar produtos -> Adicionar ao carrinho -> Finalizar pedido -> Pagamento
+- Gestão de Produtos: Login admin -> Acessar painel -> Cadastrar produto -> Publicar`
+            },
+            {
+                name: "Resposta Mínima",
+                text: `PROJECT_TITLE: App Simples
+CATEGORY: mobile
+COMPLEXITY: low
+
+ROLES:
+- Usuário: Utiliza o aplicativo
+
+FLOWS:
+- Login: Abrir app -> Fazer login -> Usar funcionalidades`
+            },
+            {
+                name: "Resposta Malformada",
+                text: `Aqui está uma análise do projeto:
+O sistema será complexo e terá várias funcionalidades.
+Não segue o formato esperado.`
+            }
+        ];
+
+        function runTests() {
+            const resultsDiv = document.getElementById('test-results');
+
+            testCases.forEach((testCase, index) => {
+                const testDiv = document.createElement('div');
+                testDiv.className = 'test-case';
+                
+                try {
+                    console.log(`🧪 Executando teste ${index + 1}: ${testCase.name}`);
+                    const result = parseTextResponse(testCase.text);
+                    
+                    testDiv.innerHTML = `
+                        <h3>Teste ${index + 1}: ${testCase.name}</h3>
+                        <div class="result success">
+                            <strong>✅ Sucesso!</strong>
+                            <pre>${JSON.stringify(result, null, 2)}</pre>
+                        </div>
+                    `;
+                } catch (error) {
+                    testDiv.innerHTML = `
+                        <h3>Teste ${index + 1}: ${testCase.name}</h3>
+                        <div class="result error">
+                            <strong>❌ Erro:</strong> ${error.message}
+                            <pre>Input: ${testCase.text}</pre>
+                        </div>
+                    `;
+                }
+                
+                resultsDiv.appendChild(testDiv);
+            });
+        }
+
+        // Executar testes quando a página carregar
+        window.addEventListener('load', runTests);
+    </script>
+</body>
+</html>

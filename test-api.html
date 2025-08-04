@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste API OpenRouter - Qwen3 Coder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold mb-6">Teste API OpenRouter - Qwen3 Coder</h1>
+        
+        <div class="bg-white p-6 rounded-lg shadow-lg mb-6">
+            <h2 class="text-xl font-semibold mb-4">Configuração Atual</h2>
+            <div class="grid grid-cols-2 gap-4 text-sm">
+                <div><strong>Modelo:</strong> qwen/qwen3-coder:free</div>
+                <div><strong>API Key:</strong> sk-or-v1-4e4d52...446d</div>
+                <div><strong>Endpoint:</strong> https://openrouter.ai/api/v1/chat/completions</div>
+                <div><strong>Status:</strong> <span id="status" class="text-yellow-600">Não testado</span></div>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow-lg mb-6">
+            <h2 class="text-xl font-semibold mb-4">Teste de Escopo</h2>
+            <textarea 
+                id="scopeInput" 
+                class="w-full h-32 p-3 border rounded-lg"
+                placeholder="Digite um escopo de projeto para testar..."
+            >Criar um sistema de gestão de biblioteca com cadastro de livros, empréstimos e usuários. O sistema deve ter um bibliotecário que gerencia o acervo e usuários que fazem empréstimos.</textarea>
+            
+            <button 
+                id="testBtn" 
+                class="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700"
+                onclick="testAPI()"
+            >
+                Testar API
+            </button>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-semibold mb-4">Resultado</h2>
+            <div id="loading" class="hidden text-blue-600 mb-4">
+                <div class="flex items-center">
+                    <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
+                    Testando API...
+                </div>
+            </div>
+            <pre id="result" class="bg-gray-100 p-4 rounded text-sm overflow-auto max-h-96"></pre>
+        </div>
+    </div>
+
+    <script type="module">
+        import { OpenRouterAPI } from './js/openrouter-api.js';
+        
+        window.testAPI = async function() {
+            const scopeInput = document.getElementById('scopeInput');
+            const testBtn = document.getElementById('testBtn');
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            const status = document.getElementById('status');
+            
+            const scope = scopeInput.value.trim();
+            if (!scope) {
+                alert('Por favor, digite um escopo para testar');
+                return;
+            }
+            
+            testBtn.disabled = true;
+            loading.classList.remove('hidden');
+            result.textContent = '';
+            status.textContent = 'Testando...';
+            status.className = 'text-yellow-600';
+            
+            try {
+                const api = new OpenRouterAPI();
+                const startTime = Date.now();
+                
+                console.log('Iniciando teste da API...');
+                const response = await api.generateProjectAnalysis(scope);
+                
+                const endTime = Date.now();
+                const duration = endTime - startTime;
+                
+                if (response && typeof response === 'object') {
+                    result.textContent = JSON.stringify(response, null, 2);
+                    status.textContent = `Sucesso (${duration}ms)`;
+                    status.className = 'text-green-600';
+                    console.log('API funcionando corretamente:', response);
+                } else {
+                    result.textContent = 'Resposta inválida: ' + JSON.stringify(response);
+                    status.textContent = 'Erro - Resposta inválida';
+                    status.className = 'text-red-600';
+                }
+                
+            } catch (error) {
+                console.error('Erro no teste da API:', error);
+                result.textContent = `Erro: ${error.message}\n\nStack: ${error.stack}`;
+                status.textContent = 'Erro na API';
+                status.className = 'text-red-600';
+            } finally {
+                testBtn.disabled = false;
+                loading.classList.add('hidden');
+            }
+        };
+    </script>
+</body>
+</html>

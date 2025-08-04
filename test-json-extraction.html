@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Extração de JSON</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-case { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Teste de Extração de JSON</h1>
+    <p>Este teste verifica se a nova lógica de extração de JSON funciona com diferentes formatos de resposta da IA.</p>
+    
+    <button onclick="testAllCases()">🚀 Executar Todos os Testes</button>
+    
+    <div id="results"></div>
+
+    <script>
+        // Simular a função de extração de JSON da API
+        function extractJSON(content) {
+            console.log('📝 Conteúdo da resposta:', content);
+            
+            // Extrair JSON da resposta (lidando com markdown)
+            let jsonString = '';
+            
+            // Primeiro, tentar extrair de blocos de código markdown
+            const markdownJsonMatch = content.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+            if (markdownJsonMatch) {
+                jsonString = markdownJsonMatch[1];
+                console.log('🔍 JSON extraído de bloco markdown:', jsonString);
+            } else {
+                // Fallback: procurar JSON diretamente no texto usando contagem de chaves
+                const startIndex = content.indexOf('{');
+                if (startIndex !== -1) {
+                    let braceCount = 0;
+                    let endIndex = startIndex;
+                    
+                    for (let i = startIndex; i < content.length; i++) {
+                        if (content[i] === '{') braceCount++;
+                        if (content[i] === '}') braceCount--;
+                        if (braceCount === 0) {
+                            endIndex = i;
+                            break;
+                        }
+                    }
+                    
+                    if (braceCount === 0) {
+                        jsonString = content.substring(startIndex, endIndex + 1);
+                        console.log('🔍 JSON extraído por contagem de chaves:', jsonString);
+                    } else {
+                        console.error('❌ JSON malformado - chaves não balanceadas:', content);
+                        throw new Error('JSON malformado na resposta da IA');
+                    }
+                } else {
+                    console.error('❌ Nenhum JSON encontrado na resposta:', content);
+                    throw new Error('Resposta da IA não contém JSON válido');
+                }
+            }
+            
+            // Limpar possíveis caracteres extras
+            jsonString = jsonString.trim();
+            
+            const parsedData = JSON.parse(jsonString);
+            console.log('✅ JSON parseado com sucesso:', parsedData);
+            return parsedData;
+        }
+
+        // Casos de teste
+        const testCases = [
+            {
+                name: "JSON em bloco markdown com 'json'",
+                content: `Aqui está a análise do projeto:
+
+\`\`\`json
+{
+  "projectTitle": "Sistema de Gestão",
+  "roles": [
+    {"title": "Admin", "description": "Administrador do sistema"}
+  ],
+  "flows": [
+    {"title": "Login", "steps": ["Acessar", "Autenticar"]}
+  ],
+  "entities": []
+}
+\`\`\`
+
+Essa é a estrutura recomendada.`
+            },
+            {
+                name: "JSON em bloco markdown sem 'json'",
+                content: `Análise completa:
+
+\`\`\`
+{
+  "projectTitle": "E-commerce",
+  "roles": [
+    {"title": "Cliente", "description": "Usuário final"}
+  ],
+  "flows": [
+    {"title": "Compra", "steps": ["Selecionar", "Pagar"]}
+  ],
+  "entities": []
+}
+\`\`\`
+
+Pronto!`
+            },
+            {
+                name: "JSON direto no texto",
+                content: `A estrutura é: {"projectTitle": "App Mobile", "roles": [{"title": "User", "description": "Usuário"}], "flows": [{"title": "Navegação", "steps": ["Abrir app"]}], "entities": []} - essa é a análise.`
+            },
+            {
+                name: "JSON com objetos aninhados complexos",
+                content: `\`\`\`json
+{
+  "projectTitle": "Sistema Complexo",
+  "roles": [
+    {
+      "title": "Admin",
+      "description": "Administrador",
+      "permissions": {"read": true, "write": true}
+    }
+  ],
+  "flows": [
+    {
+      "title": "Processo",
+      "steps": ["Passo 1", "Passo 2"],
+      "metadata": {"priority": "high", "tags": ["important"]}
+    }
+  ],
+  "entities": [
+    {"name": "User", "fields": {"id": "number", "name": "string"}}
+  ]
+}
+\`\`\``
+            },
+            {
+                name: "Resposta inválida sem JSON",
+                content: "Desculpe, não consegui processar sua solicitação. Tente novamente mais tarde."
+            }
+        ];
+
+        function runTestCase(testCase, index) {
+            const resultDiv = document.createElement('div');
+            resultDiv.className = 'test-case';
+            
+            try {
+                const result = extractJSON(testCase.content);
+                resultDiv.className += ' success';
+                resultDiv.innerHTML = `
+                    <h3>✅ Teste ${index + 1}: ${testCase.name}</h3>
+                    <p><strong>Status:</strong> SUCESSO</p>
+                    <p><strong>Título extraído:</strong> ${result.projectTitle}</p>
+                    <p><strong>Roles:</strong> ${result.roles?.length || 0}</p>
+                    <p><strong>Flows:</strong> ${result.flows?.length || 0}</p>
+                    <details>
+                        <summary>Ver JSON extraído</summary>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    </details>
+                `;
+            } catch (error) {
+                resultDiv.className += ' error';
+                resultDiv.innerHTML = `
+                    <h3>❌ Teste ${index + 1}: ${testCase.name}</h3>
+                    <p><strong>Status:</strong> ERRO</p>
+                    <p><strong>Erro:</strong> ${error.message}</p>
+                    <details>
+                        <summary>Ver conteúdo testado</summary>
+                        <pre>${testCase.content}</pre>
+                    </details>
+                `;
+            }
+            
+            return resultDiv;
+        }
+
+        function testAllCases() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '';
+            
+            console.log('🧪 Iniciando testes de extração de JSON...');
+            
+            testCases.forEach((testCase, index) => {
+                console.log(`\n--- Teste ${index + 1}: ${testCase.name} ---`);
+                const resultElement = runTestCase(testCase, index);
+                resultsDiv.appendChild(resultElement);
+            });
+            
+            console.log('\n✅ Todos os testes concluídos!');
+        }
+
+        // Executar testes automaticamente ao carregar
+        window.addEventListener('load', testAllCases);
+    </script>
+</body>
+</html>

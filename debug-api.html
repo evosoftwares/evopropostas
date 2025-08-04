@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug API OpenRouter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold mb-6">🔍 Debug API OpenRouter</h1>
+        
+        <div class="bg-white p-6 rounded-lg shadow mb-6">
+            <h2 class="text-xl font-semibold mb-4">Teste da API</h2>
+            <textarea 
+                id="project-scope" 
+                class="w-full p-3 border rounded-lg mb-4" 
+                rows="4" 
+                placeholder="Digite o escopo do projeto aqui...">Sistema de gestão escolar com cadastro de alunos, professores, notas e relatórios</textarea>
+            <button 
+                id="test-api" 
+                class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600">
+                🚀 Testar API
+            </button>
+            <button 
+                id="test-direct" 
+                class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600 ml-2">
+                🎯 Teste Direto HTTP
+            </button>
+        </div>
+
+        <div id="status-indicator" class="mb-6"></div>
+
+        <div class="bg-white p-6 rounded-lg shadow mb-6">
+            <h2 class="text-xl font-semibold mb-4">Resposta Bruta da API</h2>
+            <pre id="raw-response" class="bg-gray-100 p-4 rounded text-sm overflow-auto max-h-96"></pre>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow mb-6">
+            <h2 class="text-xl font-semibold mb-4">Dados Transformados</h2>
+            <pre id="transformed-data" class="bg-gray-100 p-4 rounded text-sm overflow-auto max-h-96"></pre>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">Logs do Console</h2>
+            <div id="console-logs" class="bg-gray-100 p-4 rounded text-sm max-h-96 overflow-auto"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { OpenRouterAPI } from './js/openrouter-api.js';
+        
+        const openRouter = new OpenRouterAPI();
+        const testBtn = document.getElementById('test-api');
+        const testDirectBtn = document.getElementById('test-direct');
+        const scopeInput = document.getElementById('project-scope');
+        const rawResponse = document.getElementById('raw-response');
+        const transformedData = document.getElementById('transformed-data');
+        const consoleLogs = document.getElementById('console-logs');
+        const statusIndicator = document.getElementById('status-indicator');
+
+        // Capturar logs do console
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+
+        function addLog(type, ...args) {
+            const logDiv = document.createElement('div');
+            logDiv.className = `mb-2 ${type === 'error' ? 'text-red-600' : type === 'warn' ? 'text-yellow-600' : 'text-gray-800'}`;
+            logDiv.textContent = `[${new Date().toLocaleTimeString()}] [${type.toUpperCase()}] ${args.join(' ')}`;
+            consoleLogs.appendChild(logDiv);
+            consoleLogs.scrollTop = consoleLogs.scrollHeight;
+        }
+
+        function showStatus(message, type = 'info') {
+            const colors = {
+                info: 'bg-blue-100 border-blue-400 text-blue-700',
+                success: 'bg-green-100 border-green-400 text-green-700',
+                error: 'bg-red-100 border-red-400 text-red-700',
+                warning: 'bg-yellow-100 border-yellow-400 text-yellow-700'
+            };
+            
+            statusIndicator.innerHTML = `
+                <div class="${colors[type]} border px-4 py-3 rounded">
+                    ${message}
+                </div>
+            `;
+        }
+
+        console.log = (...args) => {
+            originalLog(...args);
+            addLog('log', ...args);
+        };
+
+        console.error = (...args) => {
+            originalError(...args);
+            addLog('error', ...args);
+        };
+
+        console.warn = (...args) => {
+            originalWarn(...args);
+            addLog('warn', ...args);
+        };
+
+        // Teste usando a classe OpenRouterAPI
+        testBtn.addEventListener('click', async () => {
+            const scope = scopeInput.value.trim();
+            if (!scope) {
+                alert('Por favor, digite um escopo do projeto');
+                return;
+            }
+
+            testBtn.disabled = true;
+            testBtn.textContent = 'Testando...';
+            consoleLogs.innerHTML = '';
+            rawResponse.textContent = '';
+            transformedData.textContent = '';
+            showStatus('🔄 Testando API através da classe OpenRouterAPI...', 'info');
+
+            try {
+                console.log('Iniciando teste da API...');
+                const result = await openRouter.generateProjectAnalysis(scope);
+                
+                rawResponse.textContent = JSON.stringify(result, null, 2);
+                
+                // Verificar se é dados da IA ou mock
+                if (result.projectTitle === "Sistema E-commerce Artesanal") {
+                    showStatus('⚠️ API retornou dados MOCK - A IA não está funcionando!', 'warning');
+                } else {
+                    showStatus('✅ API retornou dados da IA - Funcionando corretamente!', 'success');
+                }
+                
+                const transformed = openRouter.transformDataForUI(result);
+                transformedData.textContent = JSON.stringify(transformed, null, 2);
+                
+                console.log('Teste concluído!');
+            } catch (error) {
+                console.error('Erro no teste:', error);
+                rawResponse.textContent = `ERRO: ${error.message}`;
+                showStatus(`❌ Erro no teste: ${error.message}`, 'error');
+            } finally {
+                testBtn.disabled = false;
+                testBtn.textContent = '🚀 Testar API';
+            }
+        });
+
+        // Teste direto da API HTTP
+        testDirectBtn.addEventListener('click', async () => {
+            const scope = scopeInput.value.trim();
+            if (!scope) {
+                alert('Por favor, digite um escopo do projeto');
+                return;
+            }
+
+            testDirectBtn.disabled = true;
+            testDirectBtn.textContent = 'Testando...';
+            consoleLogs.innerHTML = '';
+            rawResponse.textContent = '';
+            transformedData.textContent = '';
+            showStatus('🎯 Testando API diretamente via HTTP...', 'info');
+
+            try {
+                console.log('Fazendo chamada HTTP direta...');
+                
+                const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer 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',
+                        'HTTP-Referer': window.location.origin,
+                        'X-Title': 'Debug Test'
+                    },
+                    body: JSON.stringify({
+                        model: 'qwen/qwen3-coder:free',
+                        messages: [
+                            { 
+                                role: 'system', 
+                                content: 'You are a software analyst. Return only JSON with this structure: {"projectTitle": "Project Name", "roles": [{"title": "Role", "description": "Description"}], "flows": [{"title": "Flow", "steps": ["Step 1", "Step 2"]}]}' 
+                            },
+                            { 
+                                role: 'user', 
+                                content: `Analyze: ${scope}` 
+                            }
+                        ],
+                        temperature: 0.7,
+                        max_tokens: 2000
+                    })
+                });
+
+                console.log('Status da resposta:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                console.log('Resposta recebida:', data);
+                
+                rawResponse.textContent = JSON.stringify(data, null, 2);
+                
+                if (data.choices && data.choices[0] && data.choices[0].message) {
+                    showStatus('✅ Chamada HTTP bem-sucedida! A API está funcionando.', 'success');
+                } else {
+                    showStatus('⚠️ Resposta inesperada da API', 'warning');
+                }
+                
+            } catch (error) {
+                console.error('Erro na chamada HTTP:', error);
+                rawResponse.textContent = `ERRO HTTP: ${error.message}`;
+                showStatus(`❌ Erro na chamada HTTP: ${error.message}`, 'error');
+            } finally {
+                testDirectBtn.disabled = false;
+                testDirectBtn.textContent = '🎯 Teste Direto HTTP';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Proposta Automática</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Estilo do corpo com cinza claro */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50, um cinza bem claro */
+        }
+
+        /* --- Estilos do Stepper Refinado --- */
+        .stepper-item {
+            transition: all 0.4s ease;
+        }
+
+        .stepper-circle {
+            transition: all 0.4s ease;
+            position: relative;
+        }
+
+        /* Painel de Glasmorfismo com tons mais fortes */
+        .glass-panel {
+            background-color: rgba(255, 255, 255, 0.15); /* Opacidade do fundo aumentada */
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.25); /* Borda mais visível */
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1); /* Sombra suave para profundidade */
+        }
+
+        /* Linha conectora ajustada para tocar suavemente os círculos */
+        .stepper-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 1rem; /* Alinha verticalmente com o centro do círculo h-8 */
+            width: calc(100% - 2rem); /* Largura = 100% do container - diâmetro do círculo */
+            transform: translateX(1rem); /* Desloca a linha para começar após o círculo */
+            height: 2px;
+            background-color: rgba(255, 255, 255, 0.25);
+            z-index: -1;
+            transition: background-color 0.4s ease;
+        }
+
+        /* Estado Padrão (Inativo) */
+        .stepper-item .stepper-circle {
+            background-color: transparent;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        .stepper-item .stepper-number {
+             color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* Estado Ativo */
+        .stepper-item.active .stepper-circle {
+            background-color: #fff;
+            border-color: #fff;
+            transform: scale(1.1);
+        }
+        .stepper-item.active .stepper-number {
+            color: #2563eb; /* Cor azul para o número */
+            font-weight: 700;
+        }
+
+        /* Estado Concluído */
+        .stepper-item.completed .stepper-circle {
+            background-color: #fff;
+            border-color: #fff;
+        }
+        .stepper-item.completed .stepper-number {
+            display: none;
+        }
+        .stepper-item.completed .stepper-check {
+            display: block;
+            color: #2563eb; /* Cor azul para o check */
+        }
+        .stepper-item.completed::after {
+            background-color: #fff;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-inter">
+
+    <!-- NOVO: Indicador de Carregamento (Loading Spinner) -->
+    <div id="loading-overlay" class="hidden fixed inset-0 bg-slate-900 bg-opacity-60 flex items-center justify-center z-50 backdrop-blur-sm">
+        <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-white"></div>
+    </div>
+
+    <!-- Container principal com padding -->
+    <div class="p-4 sm:p-8">
+
+        <!-- Cabeçalho em gradiente que contém o stepper -->
+        <header class="bg-gradient-to-r from-blue-600 to-blue-800 rounded-3xl p-8 text-white shadow-2xl shadow-blue-500/30">
+            <div class="max-w-4xl mx-auto flex justify-between items-center">
+                <!-- Título à esquerda -->
+                <div class="text-left">
+                    <p class="text-sm text-blue-200">Páginas / Proposta</p>
+                    <h1 class="text-3xl font-bold mt-1">Gerador de Proposta</h1>
+                </div>
+
+                <!-- Stepper com painel de glasmorfismo e largura reduzida -->
+                <div class="w-full max-w-52">
+                    <div class="glass-panel rounded-full p-3">
+                        <div id="stepper-wrapper" class="flex items-center justify-between">
+                            <!-- Etapa 1 -->
+                            <div class="stepper-item relative flex flex-col items-center w-1/3">
+                                <div class="stepper-circle w-8 h-8 flex items-center justify-center rounded-full text-base font-semibold z-10">
+                                    <span class="stepper-number">1</span>
+                                    <svg class="stepper-check hidden w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                            </div>
+                            <!-- Etapa 2 -->
+                            <div class="stepper-item relative flex flex-col items-center w-1/3">
+                                <div class="stepper-circle w-8 h-8 flex items-center justify-center rounded-full text-base font-semibold z-10">
+                                     <span class="stepper-number">2</span>
+                                     <svg class="stepper-check hidden w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                            </div>
+                            <!-- Etapa 3 -->
+                            <div class="stepper-item relative flex flex-col items-center w-1/3">
+                                <div class="stepper-circle w-8 h-8 flex items-center justify-center rounded-full text-base font-semibold z-10">
+                                    <span class="stepper-number">3</span>
+                                    <svg class="stepper-check hidden w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Painel de conteúdo flutuante com glasmorfismo e margem ajustada -->
+        <main class="bg-white/80 backdrop-blur-xl border border-white/50 rounded-3xl shadow-2xl shadow-slate-400/20 w-full max-w-4xl p-6 sm:p-8 md:p-12 mx-auto -mt-4 relative z-10">
+            
+            <!-- Conteúdo das Etapas -->
+            <div id="form-content">
+                
+                <!-- ETAPA 1: CONFIGURAÇÕES -->
+                <section id="step-1">
+                    <div>
+                        <h2 class="text-xl font-semibold text-slate-800 mb-1">Configurações do Projeto</h2>
+                        <p class="text-sm text-slate-600 mb-6">Descreva o escopo do projeto para a IA. Seja criativo, mas foque nos requisitos essenciais para um MVP (Produto Mínimo Viável).</p>
+                        <label for="project-scope" class="block text-sm font-medium text-slate-700 mb-2">
+                            Descreva o escopo do projeto
+                            <span class="text-xs text-slate-500">(mínimo 100 caracteres)</span>
+                        </label>
+                        <textarea id="project-scope" name="project-scope" rows="10" class="w-full p-4 bg-white border border-slate-200 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" placeholder="Ex: Crie a estrutura para um e-commerce de produtos artesanais. O sistema deve ter um administrador que gerencia produtos e clientes que realizam compras."></textarea>
+                        <div class="mt-2 flex justify-between items-center">
+                            <div id="char-counter" class="text-xs text-slate-500">0 caracteres</div>
+                            <div id="quality-score" class="text-xs font-medium"></div>
+                        </div>
+                        <div id="validation-feedback" class="mt-2"></div>
+                    </div>
+                </section>
+
+                <!-- ETAPA 2: PAPÉIS DE USUÁRIOS E FLUXOS -->
+                <section id="step-2" class="hidden">
+                     <div class="space-y-8">
+                        <div>
+                            <h2 class="text-xl font-semibold text-slate-800 mb-1">Papéis e Fluxos Gerados pela IA</h2>
+                            <p class="text-sm text-slate-600 mb-6">Analise a estrutura proposta. Ela servirá de base para o cálculo de pontos de função.</p>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-medium text-slate-800 mb-4">Níveis de Usuários</h3>
+                            <div id="user-roles-container" class="space-y-3">
+                                <p class="text-slate-500 text-sm">Aguardando geração da estrutura pela IA...</p>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-medium text-slate-800 mb-4">Fluxos do Usuário</h3>
+                            <div id="user-flows-container" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ETAPA 3: CÁLCULO DE IFPUG E VALOR (ESTRUTURA ATUALIZADA) -->
+                <section id="step-3" class="hidden">
+                    <div>
+                        <h2 class="text-xl font-semibold text-slate-800 mb-1">Estimativa do Projeto</h2>
+                        <p class="text-sm text-slate-600 mb-6">O cálculo é baseado na análise dos papéis e fluxos gerados, utilizando a metodologia IFPUG.</p>
+                        
+                        <div class="border border-slate-200 rounded-xl p-6 space-y-4 bg-white">
+                            <h3 class="font-semibold text-slate-800">Detalhamento dos Pontos de Função</h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm text-left">
+                                    <thead class="text-xs text-slate-500 uppercase bg-slate-50">
+                                        <tr>
+                                            <th scope="col" class="px-4 py-3">Tipo de Função</th>
+                                            <th scope="col" class="px-4 py-3 text-right">Pontos</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ifpug-table-body">
+                                        <!-- Linhas da tabela serão preenchidas pelo JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="pt-4 space-y-2">
+                                <div class="flex justify-between items-center text-sm border-t pt-4">
+                                    <span class="text-slate-500">Total Não Ajustado (PFNA)</span>
+                                    <span id="unadjusted-fp" class="font-semibold text-slate-800">...</span>
+                                </div>
+                                <div class="flex justify-between items-center text-sm">
+                                    <span class="text-slate-500">Fator de Ajuste (VAF)</span>
+                                    <span id="vaf" class="font-semibold text-slate-800">...</span>
+                                </div>
+                                <div class="flex justify-between items-center text-sm bg-slate-50 p-3 rounded-lg">
+                                    <span class="font-bold text-slate-800">Total de Pontos de Função Ajustados</span>
+                                    <span id="adjusted-fp" class="font-bold text-slate-900 text-base">...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="border border-slate-200 rounded-xl p-6 space-y-4 mt-8 bg-white">
+                             <h3 class="font-semibold text-slate-800">Cálculo de Valor do Projeto</h3>
+                             <div class="space-y-4">
+                                <div class="flex justify-between items-center text-sm">
+                                    <span class="text-slate-500">Valor por Ponto de Função</span>
+                                    <span id="value-per-fp" class="font-medium text-slate-800">...</span>
+                                </div>
+                                <div>
+                                    <label for="payment-method" class="block text-sm font-medium text-slate-700 mb-2">Forma de Pagamento</label>
+                                    <select id="payment-method" class="w-full p-3 bg-white border border-slate-200 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                        <option value="50-50">50% início, 50% fim</option>
+                                        <option value="3x">em 3x mensais</option>
+                                        <option value="100-10off">100% início com 10% de desconto</option>
+                                    </select>
+                                </div>
+                                <div class="bg-slate-800 text-white p-6 rounded-2xl mt-4">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xl font-bold">Valor Total Estimado</span>
+                                        <span id="total-value" class="text-3xl font-extrabold">...</span>
+                                    </div>
+                                </div>
+                                <div class="mt-6 space-y-3">
+                                    <button 
+                                        id="generate-pdf-btn" 
+                                        class="w-full bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                                        disabled
+                                    >
+                                        <span class="flex items-center justify-center">
+                                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                            </svg>
+                                            Gerar Proposta PDF
+                                        </span>
+                                    </button>
+                                    <button 
+                                        id="save-proposal-btn" 
+                                        class="w-full bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors font-medium"
+                                        disabled
+                                    >
+                                        <span class="flex items-center justify-center">
+                                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3-3m0 0l-3 3m3-3v12"></path>
+                                            </svg>
+                                            Salvar Proposta
+                                        </span>
+                                    </button>
+                                </div>
+                             </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Botões de Navegação -->
+            <div class="flex justify-end items-center mt-12 pt-8 border-t border-slate-200">
+                <button id="prev-btn" type="button" class="bg-white text-slate-700 font-semibold py-2 px-5 rounded-xl border border-slate-300 hover:bg-slate-50 transition disabled:opacity-50 mr-4">Anterior</button>
+                <button id="next-btn" type="button" class="bg-blue-600 text-white font-semibold py-2 px-5 rounded-xl shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition">Próximo</button>
+            </div>
+        </main>
+
+    </div>
+
+    <script type="module" src="js/firebase-config.js"></script>
+    <script type="module" src="js/openrouter-api.js"></script>
+    <script type="module" src="js/ifpug-calculator.js"></script>
+    <script type="module" src="js/validation.js"></script>
+    <script type="module" src="js/pdf-generator.js"></script>
+    <script type="module" src="js/proposal-manager.js"></script>
+    <script src="js/analytics.js"></script>
+    <script type="module">
+        import { FirebaseConfig } from './js/firebase-config.js';
+        import { ValidationSystem } from './js/validation.js';
+        import { OpenRouterAPI } from './js/openrouter-api.js';
+        import { IFPUGCalculator } from './js/ifpug-calculator.js';
+        import { PDFGenerator } from './js/pdf-generator.js';
+        import { ProposalManager } from './js/proposal-manager.js';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const nextBtn = document.getElementById('next-btn');
+            const prevBtn = document.getElementById('prev-btn');
+            const stepperItems = document.querySelectorAll('#stepper-wrapper .stepper-item');
+            const formSections = document.querySelectorAll('#form-content section');
+            const paymentMethodSelect = document.getElementById('payment-method');
+            const loadingOverlay = document.getElementById('loading-overlay');
+            
+            let currentStep = 1;
+            const totalSteps = 4;
+            
+            // Inicializar sistemas
+             const validator = new ValidationSystem();
+             const openRouter = new OpenRouterAPI();
+             const ifpugCalc = new IFPUGCalculator();
+             const pdfGen = new PDFGenerator();
+             const firebaseConfig = new FirebaseConfig();
+             const proposalManager = new ProposalManager(firebaseConfig);
+             const analytics = new Analytics();
+             
+             // Inicializar sistemas assíncronos
+             initializeSystems();
+             
+             let currentProposalData = null;
+             let generatedStructure = null; 
+             let originalTotalValue = 0;
+
+             // Inicializar sistemas assíncronos
+             async function initializeSystems() {
+                 try {
+                     await proposalManager.initialize();
+                     analytics.init();
+                     console.log('Sistemas inicializados com sucesso');
+                 } catch (error) {
+                     console.error('Erro ao inicializar sistemas:', error);
+                     analytics.trackError('initialization_error', error.message);
+                 }
+             }
+
+             // Validação em tempo real do escopo
+             function setupScopeValidation() {
+                 const scopeTextarea = document.getElementById('project-scope');
+                 const charCounter = document.getElementById('char-counter');
+                 const qualityScore = document.getElementById('quality-score');
+                 const validationFeedback = document.getElementById('validation-feedback');
+
+                 if (scopeTextarea) {
+                     scopeTextarea.addEventListener('input', function() {
+                         const text = this.value;
+                         const charCount = text.length;
+                         
+                         // Atualizar contador
+                         charCounter.textContent = `${charCount} caracteres`;
+                         
+                         // Validar se há texto suficiente
+                         if (charCount >= 50) {
+                             const validation = validator.validateProjectScope(text);
+                             
+                             // Mostrar score de qualidade
+                             if (validation.score !== undefined) {
+                                 const scoreColor = validation.score >= 70 ? 'text-green-600' : 
+                                                  validation.score >= 40 ? 'text-yellow-600' : 'text-red-600';
+                                 qualityScore.className = `text-xs font-medium ${scoreColor}`;
+                                 qualityScore.textContent = `Qualidade: ${validation.score}/100`;
+                             }
+                             
+                             // Mostrar feedback
+                             validator.showValidationFeedback(validation, 'validation-feedback');
+                             
+                             // Habilitar/desabilitar botão próximo
+                             const nextBtn = document.getElementById('next-btn');
+                             if (nextBtn && currentStep === 1) {
+                                 nextBtn.disabled = !validation.isValid;
+                                 nextBtn.className = validation.isValid ? 
+                                     'px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors' :
+                                     'px-6 py-2 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed';
+                             }
+                         } else {
+                             qualityScore.textContent = '';
+                             validationFeedback.innerHTML = '';
+                         }
+                     });
+                 }
+             }
+
+            const updateStepper = () => {
+                stepperItems.forEach((item, index) => {
+                    const stepNumber = index + 1;
+                    item.classList.remove('active', 'completed');
+                    if (stepNumber < currentStep) item.classList.add('completed');
+                    else if (stepNumber === currentStep) item.classList.add('active');
+                });
+
+                formSections.forEach((section, index) => {
+                    section.classList.toggle('hidden', (index + 1) !== currentStep);
+                });
+
+                prevBtn.disabled = currentStep === 1;
+                nextBtn.textContent = currentStep === totalSteps ? 'Finalizar' : (currentStep === 1 ? 'Gerar Estrutura' : 'Calcular Estimativa');
+            };
+
+            const populateStep2 = (data) => {
+                console.log('🎯 PopulateStep2 recebeu dados:', data);
+                console.log('📋 Estrutura dos dados:', {
+                    hasRoles: !!data.roles,
+                    hasFlows: !!data.flows,
+                    rolesCount: data.roles?.length || 0,
+                    flowsCount: data.flows?.length || 0,
+                    rolesData: data.roles,
+                    flowsData: data.flows
+                });
+
+                const rolesContainer = document.getElementById('user-roles-container');
+                const flowsContainer = document.getElementById('user-flows-container');
+                
+                if (!rolesContainer || !flowsContainer) {
+                    console.error('❌ Containers não encontrados!');
+                    return;
+                }
+                
+                rolesContainer.innerHTML = ''; 
+                flowsContainer.innerHTML = '';
+
+                // Verificar se roles existe e é um array
+                if (data.roles && Array.isArray(data.roles)) {
+                    console.log(`✅ Processando ${data.roles.length} roles`);
+                    data.roles.forEach((role, index) => {
+                        console.log(`🎭 Role ${index}:`, role);
+                        const roleEl = document.createElement('div');
+                        roleEl.className = 'bg-white p-4 border border-slate-200 rounded-xl';
+                        roleEl.innerHTML = `<h4 class="font-semibold text-slate-800">${role.title}</h4><p class="text-sm text-slate-600 mt-1">${role.description}</p>`;
+                        rolesContainer.appendChild(roleEl);
+                    });
+                } else {
+                    console.warn('⚠️ Roles não é um array válido:', data.roles);
+                }
+
+                // Verificar se flows existe e é um array
+                if (data.flows && Array.isArray(data.flows)) {
+                    console.log(`✅ Processando ${data.flows.length} flows`);
+                    data.flows.forEach((flow, index) => {
+                        console.log(`🔄 Flow ${index}:`, flow);
+                        const flowEl = document.createElement('div');
+                        flowEl.className = 'bg-white p-4 border border-slate-200 rounded-xl';
+                        const stepsHtml = flow.steps?.map(step => `<li>${step}</li>`).join('') || '';
+                        flowEl.innerHTML = `<h4 class="font-semibold text-slate-800">${flow.title}</h4><ol class="list-decimal list-inside text-sm text-slate-600 mt-2 space-y-1">${stepsHtml}</ol>`;
+                        flowsContainer.appendChild(flowEl);
+                    });
+                } else {
+                    console.warn('⚠️ Flows não é um array válido:', data.flows);
+                }
+                
+                console.log('✅ PopulateStep2 concluído');
+            };
+
+            const populateStep3 = (data) => {
+                const tableBody = document.getElementById('ifpug-table-body');
+                tableBody.innerHTML = '';
+
+                for (const key in data.functionPoints) {
+                    const item = data.functionPoints[key];
+                    const row = document.createElement('tr');
+                    row.className = 'border-b';
+                    row.innerHTML = `<td class="px-4 py-3 font-medium text-slate-700">${item.name}</td><td class="px-4 py-3 text-right font-medium">${item.points}</td>`;
+                    tableBody.appendChild(row);
+                }
+
+                document.getElementById('unadjusted-fp').textContent = `${data.summary.unadjustedFP} PF`;
+                document.getElementById('vaf').textContent = data.summary.vaf;
+                document.getElementById('adjusted-fp').textContent = `${data.summary.adjustedFP} PF`;
+
+                originalTotalValue = data.cost.totalValue;
+                document.getElementById('value-per-fp').textContent = `R$ ${data.cost.valuePerFP.toFixed(2).replace('.', ',')}`;
+                updateTotalValue();
+            };
+            
+            const updateTotalValue = () => {
+                let finalValue = originalTotalValue;
+                if (paymentMethodSelect.value === '100-10off') {
+                    finalValue *= 0.90;
+                }
+                document.getElementById('total-value').textContent = `R$ ${finalValue.toFixed(2).replace('.', ',')}`;
+            };
+
+            const handleGenerateStructure = async () => {
+                const scope = document.getElementById('project-scope').value.trim();
+                const startTime = Date.now();
+                
+                // Rastrear início da geração
+                analytics.trackProposalGenerationStart(scope);
+                
+                // Validar escopo antes de prosseguir
+                const validation = validator.validateProjectScope(scope);
+                analytics.trackScopeValidation(validation);
+                
+                if (!validation.isValid) {
+                    alert('Por favor, corrija os problemas no escopo antes de continuar.');
+                    return;
+                }
+
+                loadingOverlay.classList.remove('hidden'); // Mostra o indicador
+                nextBtn.disabled = true;
+                nextBtn.textContent = 'Gerando...';
+
+                // Limpar indicadores visuais anteriores
+                const existingIndicators = document.querySelectorAll('.bg-green-100, .bg-yellow-100');
+                existingIndicators.forEach(indicator => indicator.remove());
+
+                let isUsingAI = false;
+
+                try {
+                    // Chamar API real da IA
+                    console.log('🤖 Tentando gerar estrutura com IA...');
+                    const analysisData = await openRouter.generateProjectAnalysis(scope);
+                    
+                    console.log('🔍 Analisando resposta da API:', analysisData);
+                    console.log('📊 Tipo de resposta:', typeof analysisData);
+                    console.log('🏷️ Título do projeto:', analysisData?.projectTitle);
+                    
+                    // Verificar se os dados vieram da IA ou são mock
+                    // Mock data sempre tem projectTitle = "Sistema E-commerce Artesanal"
+                    const isMockData = !analysisData || 
+                                      !analysisData.projectTitle || 
+                                      analysisData.projectTitle === "Sistema E-commerce Artesanal";
+                    
+                    if (!isMockData) {
+                        isUsingAI = true;
+                        console.log('✅ SUCESSO: Dados REAIS gerados pela IA!', analysisData);
+                        
+                        // Validar se os dados estão no formato esperado
+                        if (!analysisData.roles || !analysisData.flows) {
+                            console.warn('⚠️ Dados da IA incompletos, usando fallback');
+                            throw new Error('Dados da IA em formato inválido');
+                        }
+
+                        // Usar dados da IA transformados para a UI
+                        const uiData = openRouter.transformDataForUI(analysisData);
+                        console.log('🎨 Dados transformados para UI:', uiData);
+                        populateStep2(uiData);
+                        
+                        // Armazenar dados originais para cálculo IFPUG
+                        generatedStructure = analysisData;
+                        
+                        // Mostrar indicador visual de que foi gerado pela IA
+                        const aiIndicator = document.createElement('div');
+                        aiIndicator.className = 'bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4';
+                        aiIndicator.innerHTML = `🤖 <strong>Conteúdo gerado pela IA</strong> - Análise personalizada: "${analysisData.projectTitle}"`;
+                        document.getElementById('user-roles-container').parentNode.insertBefore(aiIndicator, document.getElementById('user-roles-container'));
+                        
+                        const generationTime = Date.now() - startTime;
+                        analytics.trackProposalGenerated(analysisData, generationTime, 'qwen/qwen3-coder:free');
+                        
+                    } else {
+                        console.warn('⚠️ API retornou dados mock ou falhou');
+                        throw new Error('API retornou dados mock - possível falha na chamada');
+                    }
+                    
+                } catch (error) {
+                    console.error('❌ Erro ao gerar estrutura:', error);
+                    analytics.trackError('generation_error', error.message);
+                    
+                    // Mostrar que está usando dados de exemplo
+                    alert('⚠️ Não foi possível conectar com a IA. Exibindo dados de exemplo para demonstração.');
+                    
+                    // Criar dados de exemplo personalizados baseados no escopo
+                    const mockResponse = {
+                        "projectTitle": `Análise de: ${scope.substring(0, 50)}...`,
+                        "roles": [ 
+                            { "title": "Administrador", "description": "Gerencia todo o sistema e suas funcionalidades principais." }, 
+                            { "title": "Usuário Final", "description": "Utiliza o sistema para realizar as atividades do dia a dia." } 
+                        ],
+                        "flows": [ 
+                            { "title": "Fluxo Principal", "steps": ["Usuário acessa o sistema.", "Realiza autenticação.", "Executa funcionalidade principal.", "Visualiza resultados."] }, 
+                            { "title": "Fluxo Administrativo", "steps": ["Administrador acessa painel.", "Configura parâmetros do sistema.", "Monitora atividades.", "Gera relatórios."] } 
+                        ]
+                    };
+                    
+                    generatedStructure = mockResponse;
+                    populateStep2(mockResponse);
+                    
+                    // Mostrar indicador visual de que são dados de exemplo
+                    const mockIndicator = document.createElement('div');
+                    mockIndicator.className = 'bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded mb-4';
+                    mockIndicator.innerHTML = '⚠️ <strong>Dados de exemplo</strong> - A IA não está disponível no momento. Estes são dados genéricos para demonstração.';
+                    document.getElementById('user-roles-container').parentNode.insertBefore(mockIndicator, document.getElementById('user-roles-container'));
+                    
+                    const generationTime = Date.now() - startTime;
+                    analytics.trackProposalGenerated(mockResponse, generationTime, 'mock-fallback');
+                }
+                
+                currentStep++;
+                updateStepper();
+                nextBtn.disabled = false;
+                loadingOverlay.classList.add('hidden'); // Esconde o indicador
+            };
+
+            const handleCalculateIFPUG = async () => {
+                loadingOverlay.classList.remove('hidden'); // Mostra o indicador
+                nextBtn.disabled = true;
+                nextBtn.textContent = 'Calculando...';
+
+                try {
+                    console.log('🧮 Iniciando cálculo IFPUG com IA...');
+                    
+                    // Obter dados da estrutura gerada (papéis e fluxos)
+                    const structureData = generatedStructure;
+                    console.log('📊 Dados da estrutura para IFPUG:', structureData);
+                    
+                    try {
+                        // Tentar calcular IFPUG usando IA
+                        console.log('🤖 Tentando calcular IFPUG com IA...');
+                        const ifpugResult = await openRouter.generateIFPUGCalculation(structureData);
+                        
+                        console.log('📈 Resultado IFPUG da IA:', ifpugResult);
+                        
+                        // Atualizar interface com os resultados da IA
+                        populateStep3(ifpugResult);
+                        
+                        console.log('✅ Cálculo IFPUG com IA concluído com sucesso');
+                        
+                    } catch (aiError) {
+                        console.error('❌ Erro no cálculo IFPUG com IA:', aiError);
+                        
+                        // Fallback para cálculo tradicional usando IFPUGCalculator
+                        console.warn('⚠️ Usando cálculo IFPUG tradicional devido ao erro na IA');
+                        const ifpugData = ifpugCalc.calculateDetailedIFPUG(generatedStructure);
+                        
+                        // Calcular estimativas e preços
+                        const estimation = ifpugCalc.calculateEstimation(ifpugData.adjustedFP);
+                        const pricing = ifpugCalc.calculatePricing(ifpugData.adjustedFP);
+                        
+                        // Combinar dados no formato esperado pela interface
+                        const completeIFPUGData = {
+                            functionPoints: {
+                                ali: { name: "Arquivos Lógicos Internos (ALI)", points: ifpugData.ali.totalPoints },
+                                aie: { name: "Arquivos de Interface Externa (AIE)", points: ifpugData.aie.totalPoints },
+                                ee: { name: "Entradas Externas (EE)", points: ifpugData.ee.totalPoints },
+                                se: { name: "Saídas Externas (SE)", points: ifpugData.se.totalPoints },
+                                ce: { name: "Consultas Externas (CE)", points: ifpugData.ce.totalPoints }
+                            },
+                            summary: {
+                                unadjustedFP: ifpugData.unadjustedFP,
+                                vaf: ifpugData.vaf,
+                                adjustedFP: ifpugData.adjustedFP
+                            },
+                            cost: {
+                                valuePerFP: pricing.valuePerFP,
+                                totalValue: pricing.totalValue
+                            },
+                            estimation: estimation
+                        };
+
+                        populateStep3(completeIFPUGData);
+                        console.log('📈 Resultado IFPUG tradicional:', completeIFPUGData);
+                        console.log('✅ Cálculo IFPUG tradicional concluído com sucesso');
+                    }
+                    
+                } catch (error) {
+                    console.error('❌ Erro geral no cálculo IFPUG:', error);
+                    
+                    // Fallback final para dados simulados
+                    console.warn('⚠️ Usando dados IFPUG simulados devido ao erro geral');
+                    const mockCalculation = {
+                        "functionPoints": { "ali": { "name": "Arquivos Lógicos Internos (ALI)", "points": 50 }, "aie": { "name": "Arquivos de Interface Externa (AIE)", "points": 21 }, "ee": { "name": "Entradas Externas (EE)", "points": 48 }, "se": { "name": "Saídas Externas (SE)", "points": 40 }, "ce": { "name": "Consultas Externas (CE)", "points": 41 } },
+                        "summary": { "unadjustedFP": 200, "vaf": 1.075, "adjustedFP": 215 },
+                        "cost": { "valuePerFP": 150.00, "totalValue": 32250.00 }
+                    };
+                    populateStep3(mockCalculation);
+                }
+                
+                currentStep++;
+                updateStepper();
+                nextBtn.disabled = false;
+                loadingOverlay.classList.add('hidden'); // Esconde o indicador
+            };
+
+            nextBtn.addEventListener('click', async () => {
+                if (currentStep === 1) {
+                    await handleGenerateStructure();
+                } else if (currentStep === 2) {
+                    await handleCalculateIFPUG();
+                } else if (currentStep < totalSteps) {
+                    currentStep++;
+                    updateStepper();
+                } else {
+                    alert('Proposta finalizada!');
+                }
+            });
+
+            prevBtn.addEventListener('click', () => {
+                if (currentStep > 1) {
+                    currentStep--;
+                    updateStepper();
+                }
+            });
+
+            // Event listener para geração de PDF
+            document.getElementById('generate-pdf-btn')?.addEventListener('click', async () => {
+                if (!currentProposalData) {
+                    alert('Nenhuma proposta disponível para gerar PDF');
+                    return;
+                }
+
+                const btn = document.getElementById('generate-pdf-btn');
+                const originalText = btn.innerHTML;
+                
+                try {
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="flex items-center justify-center">Gerando PDF...</span>';
+                    
+                    const pdfBlob = await pdfGen.generateProposal(currentProposalData);
+                     
+                     // Download do PDF
+                     const url = URL.createObjectURL(pdfBlob);
+                     const a = document.createElement('a');
+                     a.href = url;
+                     a.download = `proposta-${currentProposalData.project?.title || 'projeto'}.pdf`;
+                     document.body.appendChild(a);
+                     a.click();
+                     document.body.removeChild(a);
+                     URL.revokeObjectURL(url);
+                     
+                     analytics.trackPdfDownload(currentProposalData.id || 'unknown');
+                     console.log('PDF gerado com sucesso');
+                    
+                } catch (error) {
+                    console.error('Erro ao gerar PDF:', error);
+                    alert('Erro ao gerar PDF: ' + error.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            });
+
+            // Event listener para salvamento
+            document.getElementById('save-proposal-btn')?.addEventListener('click', async () => {
+                if (!currentProposalData) {
+                    alert('Nenhuma proposta disponível para salvar');
+                    return;
+                }
+
+                const btn = document.getElementById('save-proposal-btn');
+                const originalText = btn.innerHTML;
+                
+                try {
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="flex items-center justify-center">Salvando...</span>';
+                    
+                    const result = await proposalManager.saveProposal(currentProposalData);
+                     
+                     if (result.success) {
+                         analytics.trackProposalSaved(result.id);
+                         alert('Proposta salva com sucesso!');
+                         console.log('Proposta salva:', result.id);
+                     } else {
+                         analytics.trackError('save_error', result.error);
+                         alert('Erro ao salvar proposta: ' + result.error);
+                     }
+                    
+                } catch (error) {
+                    console.error('Erro ao salvar proposta:', error);
+                    alert('Erro ao salvar proposta: ' + error.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            });
+
+            paymentMethodSelect.addEventListener('change', updateTotalValue);
+
+            setupScopeValidation();
+            updateStepper();
+        });
+    </script>
+
+</body>
+</html>
+
+

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Simples API</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .log { background: #f5f5f5; padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .error { background: #ffebee; color: #c62828; }
+        .success { background: #e8f5e9; color: #2e7d32; }
+        .warning { background: #fff3e0; color: #ef6c00; }
+        button { padding: 10px 20px; margin: 10px 0; background: #2196f3; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #1976d2; }
+    </style>
+</head>
+<body>
+    <h1>Teste Simples da API OpenRouter</h1>
+    
+    <button onclick="testAPI()">Testar API</button>
+    <button onclick="clearLogs()">Limpar Logs</button>
+    
+    <div id="logs"></div>
+
+    <script>
+        function log(message, type = 'log') {
+            const logsDiv = document.getElementById('logs');
+            const logDiv = document.createElement('div');
+            logDiv.className = `log ${type}`;
+            logDiv.innerHTML = `<strong>${new Date().toLocaleTimeString()}</strong>: ${message}`;
+            logsDiv.appendChild(logDiv);
+            console.log(message);
+        }
+
+        function clearLogs() {
+            document.getElementById('logs').innerHTML = '';
+        }
+
+        async function testAPI() {
+            log('🚀 Iniciando teste da API OpenRouter...');
+            
+            const apiKey = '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';
+            const baseUrl = 'https://openrouter.ai/api/v1/chat/completions';
+            const model = 'qwen/qwen3-coder:free';
+            
+            log(`🔑 API Key: ${apiKey ? 'Configurada' : 'Não configurada'}`);
+            log(`🌐 URL: ${baseUrl}`);
+            log(`🤖 Modelo: ${model}`);
+            
+            const requestBody = {
+                model: model,
+                messages: [
+                    { 
+                        role: 'system', 
+                        content: 'You are a helpful assistant. Return only valid JSON.' 
+                    },
+                    { 
+                        role: 'user', 
+                        content: 'Return a simple JSON with: {"test": "success", "message": "API is working"}' 
+                    }
+                ],
+                temperature: 0.7,
+                max_tokens: 100
+            };
+            
+            try {
+                log('📡 Fazendo requisição...');
+                
+                const response = await fetch(baseUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`,
+                        'HTTP-Referer': window.location.origin,
+                        'X-Title': 'Teste API'
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+                
+                log(`📊 Status: ${response.status} ${response.statusText}`);
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    log(`❌ Erro HTTP: ${errorText}`, 'error');
+                    return;
+                }
+                
+                const data = await response.json();
+                log(`📥 Resposta recebida: ${JSON.stringify(data, null, 2)}`, 'success');
+                
+                if (data.choices && data.choices[0] && data.choices[0].message) {
+                    const content = data.choices[0].message.content;
+                    log(`📝 Conteúdo: ${content}`, 'success');
+                    
+                    try {
+                        const parsed = JSON.parse(content);
+                        log(`✅ JSON válido: ${JSON.stringify(parsed, null, 2)}`, 'success');
+                    } catch (e) {
+                        log(`⚠️ Conteúdo não é JSON válido: ${e.message}`, 'warning');
+                    }
+                } else {
+                    log('❌ Estrutura de resposta inválida', 'error');
+                }
+                
+            } catch (error) {
+                log(`❌ Erro na requisição: ${error.message}`, 'error');
+                log(`📋 Stack trace: ${error.stack}`, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

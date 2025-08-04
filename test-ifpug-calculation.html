@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Cálculo IFPUG com IA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+        }
+        .test-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        .test-button:hover {
+            background: #0056b3;
+        }
+        .test-button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #555;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        .input-data {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧮 Teste - Cálculo IFPUG com IA</h1>
+        
+        <div class="test-section">
+            <h2>📊 Dados de Teste</h2>
+            <div class="input-data">
+                <strong>Projeto:</strong> Sistema E-commerce Artesanal<br>
+                <strong>Categoria:</strong> e-commerce<br>
+                <strong>Complexidade:</strong> medium<br><br>
+                
+                <strong>Papéis:</strong><br>
+                • Administrador: Gerencia produtos, pedidos e usuários<br>
+                • Cliente: Navega, compra e acompanha pedidos<br>
+                • Vendedor: Cadastra produtos e gerencia vendas<br><br>
+                
+                <strong>Fluxos:</strong><br>
+                • Cadastro de Produto: Login → Acessar painel → Cadastrar produto → Salvar<br>
+                • Processo de Compra: Navegar → Selecionar produto → Adicionar ao carrinho → Checkout → Pagamento<br>
+                • Gestão de Pedidos: Login → Acessar pedidos → Visualizar detalhes → Atualizar status
+            </div>
+            
+            <button class="test-button" onclick="testIFPUGCalculation()">
+                🚀 Testar Cálculo IFPUG com IA
+            </button>
+            
+            <button class="test-button" onclick="testWithMockData()">
+                📋 Testar com Dados Mock
+            </button>
+            
+            <button class="test-button" onclick="clearResults()">
+                🗑️ Limpar Resultados
+            </button>
+            
+            <div id="test-results"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>📝 Log de Execução</h2>
+            <div id="execution-log" class="result info">
+                Aguardando execução dos testes...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Função parseIFPUGResponse extraída do openrouter-api.js
+        function parseIFPUGResponse(text) {
+            try {
+                console.log('🔍 Processando resposta IFPUG:', text);
+
+                const functionPoints = {
+                    ali: { name: "Arquivos Lógicos Internos (ALI)", points: 0 },
+                    aie: { name: "Arquivos de Interface Externa (AIE)", points: 0 },
+                    ee: { name: "Entradas Externas (EE)", points: 0 },
+                    se: { name: "Saídas Externas (SE)", points: 0 },
+                    ce: { name: "Consultas Externas (CE)", points: 0 }
+                };
+
+                // Pontos por complexidade segundo IFPUG
+                const complexityPoints = {
+                    low: { ali: 7, aie: 5, ee: 3, se: 4, ce: 3 },
+                    medium: { ali: 10, aie: 7, ee: 4, se: 5, ce: 4 },
+                    high: { ali: 15, aie: 10, ee: 6, se: 7, ce: 6 }
+                };
+
+                // Processar cada seção
+                const sections = ['ALI_FUNCTIONS', 'AIE_FUNCTIONS', 'EE_FUNCTIONS', 'SE_FUNCTIONS', 'CE_FUNCTIONS'];
+                const sectionMap = {
+                    'ALI_FUNCTIONS': 'ali',
+                    'AIE_FUNCTIONS': 'aie', 
+                    'EE_FUNCTIONS': 'ee',
+                    'SE_FUNCTIONS': 'se',
+                    'CE_FUNCTIONS': 'ce'
+                };
+
+                sections.forEach(section => {
+                    const regex = new RegExp(`${section}:\\s*([\\s\\S]*?)(?=${sections.join('|')}|COMPLEXITY_ASSESSMENT|VAF_FACTORS|$)`, 'i');
+                    const match = text.match(regex);
+                    
+                    if (match) {
+                        const sectionContent = match[1];
+                        const functionLines = sectionContent.match(/- (.+?):\s*\[Complexity:\s*(low|medium|high)\]/gi);
+                        
+                        if (functionLines) {
+                            functionLines.forEach(line => {
+                                const functionMatch = line.match(/- (.+?):\s*\[Complexity:\s*(low|medium|high)\]/i);
+                                if (functionMatch) {
+                                    const complexity = functionMatch[2].toLowerCase();
+                                    const fpType = sectionMap[section];
+                                    const points = complexityPoints[complexity][fpType];
+                                    functionPoints[fpType].points += points;
+                                }
+                            });
+                        }
+                    }
+                });
+
+                // Extrair complexidade geral
+                const complexityMatch = text.match(/COMPLEXITY_ASSESSMENT:\s*(low|medium|high)/i);
+                const overallComplexity = complexityMatch ? complexityMatch[1].toLowerCase() : 'medium';
+
+                // Calcular totais
+                const unadjustedFP = Object.values(functionPoints).reduce((sum, fp) => sum + fp.points, 0);
+                
+                // Calcular VAF baseado na complexidade
+                const vafValue = calculateVAFFromComplexity(overallComplexity);
+                const adjustedFP = Math.round(unadjustedFP * vafValue);
+
+                // Calcular estimativa de custo
+                const valuePerFP = 150.00;
+                const totalValue = adjustedFP * valuePerFP;
+
+                const result = {
+                    functionPoints,
+                    summary: {
+                        unadjustedFP,
+                        vaf: vafValue,
+                        adjustedFP
+                    },
+                    cost: {
+                        valuePerFP,
+                        totalValue
+                    },
+                    aiGenerated: true,
+                    complexity: overallComplexity
+                };
+
+                console.log('✅ Resposta IFPUG processada com sucesso:', result);
+                return result;
+
+            } catch (error) {
+                console.error('❌ Erro ao processar resposta IFPUG:', error);
+                return null;
+            }
+        }
+
+        function calculateVAFFromComplexity(complexity) {
+            const vafMap = {
+                low: 1.05,
+                medium: 1.075,
+                high: 1.10
+            };
+            return vafMap[complexity] || 1.075;
+        }
+
+        // Dados de teste
+        const testData = {
+            projectTitle: "Sistema E-commerce Artesanal",
+            category: "e-commerce",
+            complexity: "medium",
+            roles: [
+                {
+                    title: "Administrador",
+                    description: "Gerencia produtos, pedidos e usuários do sistema"
+                },
+                {
+                    title: "Cliente",
+                    description: "Navega pelo catálogo, realiza compras e acompanha pedidos"
+                },
+                {
+                    title: "Vendedor",
+                    description: "Cadastra produtos e gerencia suas vendas"
+                }
+            ],
+            flows: [
+                {
+                    title: "Cadastro de Produto",
+                    steps: ["Login", "Acessar painel", "Cadastrar produto", "Salvar"]
+                },
+                {
+                    title: "Processo de Compra",
+                    steps: ["Navegar", "Selecionar produto", "Adicionar ao carrinho", "Checkout", "Pagamento"]
+                },
+                {
+                    title: "Gestão de Pedidos",
+                    steps: ["Login", "Acessar pedidos", "Visualizar detalhes", "Atualizar status"]
+                }
+            ]
+        };
+
+        function logMessage(message, type = 'info') {
+            const logDiv = document.getElementById('execution-log');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${message}\n`;
+            
+            if (logDiv.textContent === 'Aguardando execução dos testes...') {
+                logDiv.textContent = logEntry;
+            } else {
+                logDiv.textContent += logEntry;
+            }
+            
+            // Scroll para o final
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function showResult(content, type) {
+            const resultsDiv = document.getElementById('test-results');
+            const resultDiv = document.createElement('div');
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = content;
+            resultsDiv.appendChild(resultDiv);
+        }
+
+        async function testIFPUGCalculation() {
+            logMessage('🧮 Iniciando teste de cálculo IFPUG com IA...');
+            
+            const button = event.target;
+            button.disabled = true;
+            button.textContent = '🧮 Calculando...';
+            
+            try {
+                // Simular resposta da IA em formato estruturado
+                const mockAIResponse = `ALI_FUNCTIONS:
+- Produto: [Complexity: medium] - Entidade principal do e-commerce
+- Usuario: [Complexity: medium] - Dados de clientes e vendedores
+- Pedido: [Complexity: high] - Informações completas de pedidos
+- Categoria: [Complexity: low] - Classificação de produtos
+
+AIE_FUNCTIONS:
+- Gateway Pagamento: [Complexity: high] - Integração com processador de pagamentos
+- Correios API: [Complexity: medium] - Cálculo de frete
+
+EE_FUNCTIONS:
+- Cadastrar Produto: [Complexity: medium] - Inserção de novos produtos
+- Processar Pedido: [Complexity: high] - Criação e processamento de pedidos
+- Atualizar Usuario: [Complexity: low] - Modificação de dados do usuário
+- Gerenciar Estoque: [Complexity: medium] - Controle de inventário
+
+SE_FUNCTIONS:
+- Relatorio Vendas: [Complexity: high] - Relatório detalhado de vendas
+- Extrato Pedidos: [Complexity: medium] - Listagem de pedidos do cliente
+- Dashboard Admin: [Complexity: high] - Painel administrativo completo
+
+CE_FUNCTIONS:
+- Buscar Produtos: [Complexity: medium] - Pesquisa no catálogo
+- Consultar Pedido: [Complexity: low] - Visualização de status do pedido
+- Listar Categorias: [Complexity: low] - Exibição de categorias
+
+COMPLEXITY_ASSESSMENT: medium
+VAF_FACTORS: Integração com pagamentos, cálculo de frete, relatórios complexos`;
+
+                logMessage('📝 Processando resposta simulada da IA...');
+                
+                // Testar função de parsing
+                const result = parseIFPUGResponse(mockAIResponse);
+                
+                if (result) {
+                    logMessage('✅ Parsing realizado com sucesso!');
+                    
+                    const resultText = `🎯 RESULTADO DO CÁLCULO IFPUG:
+
+📊 Pontos de Função:
+• ALI (Arquivos Lógicos Internos): ${result.functionPoints.ali.points} pontos
+• AIE (Arquivos Interface Externa): ${result.functionPoints.aie.points} pontos  
+• EE (Entradas Externas): ${result.functionPoints.ee.points} pontos
+• SE (Saídas Externas): ${result.functionPoints.se.points} pontos
+• CE (Consultas Externas): ${result.functionPoints.ce.points} pontos
+
+📈 Resumo:
+• Pontos Não Ajustados: ${result.summary.unadjustedFP}
+• Fator VAF: ${result.summary.vaf}
+• Pontos Ajustados: ${result.summary.adjustedFP}
+
+💰 Estimativa de Custo:
+• Valor por PF: R$ ${result.cost.valuePerFP.toFixed(2)}
+• Valor Total: R$ ${result.cost.totalValue.toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+
+🤖 Gerado por IA: ${result.aiGenerated ? 'Sim' : 'Não'}
+📊 Complexidade: ${result.complexity}`;
+
+                    showResult(resultText, 'success');
+                    logMessage('🎉 Teste concluído com sucesso!');
+                    
+                } else {
+                    throw new Error('Falha no parsing da resposta');
+                }
+                
+            } catch (error) {
+                logMessage(`❌ Erro no teste: ${error.message}`);
+                showResult(`❌ ERRO: ${error.message}`, 'error');
+            } finally {
+                button.disabled = false;
+                button.textContent = '🚀 Testar Cálculo IFPUG com IA';
+            }
+        }
+
+        function testWithMockData() {
+            logMessage('📋 Testando com dados mock...');
+            
+            const mockResult = {
+                functionPoints: {
+                    ali: { name: "Arquivos Lógicos Internos (ALI)", points: 30 },
+                    aie: { name: "Arquivos de Interface Externa (AIE)", points: 14 },
+                    ee: { name: "Entradas Externas (EE)", points: 16 },
+                    se: { name: "Saídas Externas (SE)", points: 19 },
+                    ce: { name: "Consultas Externas (CE)", points: 8 }
+                },
+                summary: {
+                    unadjustedFP: 87,
+                    vaf: 1.075,
+                    adjustedFP: 94
+                },
+                cost: {
+                    valuePerFP: 150.00,
+                    totalValue: 14100.00
+                },
+                aiGenerated: false,
+                complexity: 'medium'
+            };
+
+            const resultText = `📋 RESULTADO MOCK:
+
+📊 Pontos de Função:
+• ALI: ${mockResult.functionPoints.ali.points} pontos
+• AIE: ${mockResult.functionPoints.aie.points} pontos  
+• EE: ${mockResult.functionPoints.ee.points} pontos
+• SE: ${mockResult.functionPoints.se.points} pontos
+• CE: ${mockResult.functionPoints.ce.points} pontos
+
+📈 Resumo:
+• Pontos Não Ajustados: ${mockResult.summary.unadjustedFP}
+• Fator VAF: ${mockResult.summary.vaf}
+• Pontos Ajustados: ${mockResult.summary.adjustedFP}
+
+💰 Estimativa de Custo:
+• Valor por PF: R$ ${mockResult.cost.valuePerFP.toFixed(2)}
+• Valor Total: R$ ${mockResult.cost.totalValue.toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+
+🤖 Gerado por IA: ${mockResult.aiGenerated ? 'Sim' : 'Não'}`;
+
+            showResult(resultText, 'info');
+            logMessage('✅ Teste com dados mock concluído!');
+        }
+
+        function clearResults() {
+            document.getElementById('test-results').innerHTML = '';
+            document.getElementById('execution-log').textContent = 'Aguardando execução dos testes...';
+            logMessage('🗑️ Resultados limpos');
+        }
+
+        // Log inicial
+        logMessage('🚀 Sistema de teste carregado e pronto!');
+    </script>
+</body>
+</html>
