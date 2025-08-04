@@ -517,75 +517,43 @@
                     console.log('📊 Tipo de resposta:', typeof analysisData);
                     console.log('🏷️ Título do projeto:', analysisData?.projectTitle);
                     
-                    // Verificar se os dados vieram da IA ou são mock
-                    // Mock data sempre tem projectTitle = "Sistema E-commerce Artesanal"
-                    const isMockData = !analysisData || 
-                                      !analysisData.projectTitle || 
-                                      analysisData.projectTitle === "Sistema E-commerce Artesanal";
-                    
-                    if (!isMockData) {
-                        isUsingAI = true;
-                        console.log('✅ SUCESSO: Dados REAIS gerados pela IA!', analysisData);
-                        
-                        // Validar se os dados estão no formato esperado
-                        if (!analysisData.roles || !analysisData.flows) {
-                            console.warn('⚠️ Dados da IA incompletos, usando fallback');
-                            throw new Error('Dados da IA em formato inválido');
-                        }
-
-                        // Usar dados da IA transformados para a UI
-                        const uiData = openRouter.transformDataForUI(analysisData);
-                        console.log('🎨 Dados transformados para UI:', uiData);
-                        populateStep2(uiData);
-                        
-                        // Armazenar dados originais para cálculo IFPUG
-                        generatedStructure = analysisData;
-                        
-                        // Mostrar indicador visual de que foi gerado pela IA
-                        const aiIndicator = document.createElement('div');
-                        aiIndicator.className = 'bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4';
-                        aiIndicator.innerHTML = `🤖 <strong>Conteúdo gerado pela IA</strong> - Análise personalizada: "${analysisData.projectTitle}"`;
-                        document.getElementById('user-roles-container').parentNode.insertBefore(aiIndicator, document.getElementById('user-roles-container'));
-                        
-                        const generationTime = Date.now() - startTime;
-                        analytics.trackProposalGenerated(analysisData, generationTime, 'qwen/qwen3-coder:free');
-                        
-                    } else {
-                        console.warn('⚠️ API retornou dados mock ou falhou');
-                        throw new Error('API retornou dados mock - possível falha na chamada');
+                    // Validar se os dados estão no formato esperado
+                    if (!analysisData || !analysisData.roles || !analysisData.flows) {
+                        throw new Error('Dados da IA em formato inválido ou incompletos');
                     }
+
+                    isUsingAI = true;
+                    console.log('✅ SUCESSO: Dados REAIS gerados pela IA!', analysisData);
+
+                    // Usar dados da IA transformados para a UI
+                    const uiData = openRouter.transformDataForUI(analysisData);
+                    console.log('🎨 Dados transformados para UI:', uiData);
+                    populateStep2(uiData);
+                    
+                    // Armazenar dados originais para cálculo IFPUG
+                    generatedStructure = analysisData;
+                    
+                    // Mostrar indicador visual de que foi gerado pela IA
+                    const aiIndicator = document.createElement('div');
+                    aiIndicator.className = 'bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4';
+                    aiIndicator.innerHTML = `🤖 <strong>Conteúdo gerado pela IA</strong> - Análise personalizada: "${analysisData.projectTitle}"`;
+                    document.getElementById('user-roles-container').parentNode.insertBefore(aiIndicator, document.getElementById('user-roles-container'));
+                    
+                    const generationTime = Date.now() - startTime;
+                    analytics.trackProposalGenerated(analysisData, generationTime, 'qwen/qwen3-coder:free');
                     
                 } catch (error) {
                     console.error('❌ Erro ao gerar estrutura:', error);
                     analytics.trackError('generation_error', error.message);
                     
-                    // Mostrar que está usando dados de exemplo
-                    alert('⚠️ Não foi possível conectar com a IA. Exibindo dados de exemplo para demonstração.');
+                    // Mostrar erro e não permitir continuar sem dados reais
+                    alert('❌ Erro ao conectar com a IA. O sistema só funciona com dados reais da IA. Por favor, verifique sua conexão e tente novamente.');
                     
-                    // Criar dados de exemplo personalizados baseados no escopo
-                    const mockResponse = {
-                        "projectTitle": `Análise de: ${scope.substring(0, 50)}...`,
-                        "roles": [ 
-                            { "title": "Administrador", "description": "Gerencia todo o sistema e suas funcionalidades principais." }, 
-                            { "title": "Usuário Final", "description": "Utiliza o sistema para realizar as atividades do dia a dia." } 
-                        ],
-                        "flows": [ 
-                            { "title": "Fluxo Principal", "steps": ["Usuário acessa o sistema.", "Realiza autenticação.", "Executa funcionalidade principal.", "Visualiza resultados."] }, 
-                            { "title": "Fluxo Administrativo", "steps": ["Administrador acessa painel.", "Configura parâmetros do sistema.", "Monitora atividades.", "Gera relatórios."] } 
-                        ]
-                    };
-                    
-                    generatedStructure = mockResponse;
-                    populateStep2(mockResponse);
-                    
-                    // Mostrar indicador visual de que são dados de exemplo
-                    const mockIndicator = document.createElement('div');
-                    mockIndicator.className = 'bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded mb-4';
-                    mockIndicator.innerHTML = '⚠️ <strong>Dados de exemplo</strong> - A IA não está disponível no momento. Estes são dados genéricos para demonstração.';
-                    document.getElementById('user-roles-container').parentNode.insertBefore(mockIndicator, document.getElementById('user-roles-container'));
-                    
-                    const generationTime = Date.now() - startTime;
-                    analytics.trackProposalGenerated(mockResponse, generationTime, 'mock-fallback');
+                    // Resetar o botão e não avançar
+                    nextBtn.disabled = false;
+                    nextBtn.textContent = 'Gerar Estrutura';
+                    loadingOverlay.classList.add('hidden');
+                    return; // Não avançar para o próximo passo
                 }
                 
                 currentStep++;
@@ -658,14 +626,14 @@
                 } catch (error) {
                     console.error('❌ Erro geral no cálculo IFPUG:', error);
                     
-                    // Fallback final para dados simulados
-                    console.warn('⚠️ Usando dados IFPUG simulados devido ao erro geral');
-                    const mockCalculation = {
-                        "functionPoints": { "ali": { "name": "Arquivos Lógicos Internos (ALI)", "points": 50 }, "aie": { "name": "Arquivos de Interface Externa (AIE)", "points": 21 }, "ee": { "name": "Entradas Externas (EE)", "points": 48 }, "se": { "name": "Saídas Externas (SE)", "points": 40 }, "ce": { "name": "Consultas Externas (CE)", "points": 41 } },
-                        "summary": { "unadjustedFP": 200, "vaf": 1.075, "adjustedFP": 215 },
-                        "cost": { "valuePerFP": 150.00, "totalValue": 32250.00 }
-                    };
-                    populateStep3(mockCalculation);
+                    // Mostrar erro e não permitir continuar sem cálculo real
+                    alert('❌ Erro no cálculo IFPUG. O sistema só funciona com cálculos reais. Por favor, verifique os dados e tente novamente.');
+                    
+                    // Resetar o botão e não avançar
+                    nextBtn.disabled = false;
+                    nextBtn.textContent = 'Calcular IFPUG';
+                    loadingOverlay.classList.add('hidden');
+                    return; // Não avançar para o próximo passo
                 }
                 
                 currentStep++;

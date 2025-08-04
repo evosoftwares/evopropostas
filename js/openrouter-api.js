@@ -104,67 +104,8 @@ Guidelines:
                 name: error.name
             });
             
-            // Fallback para dados mock em caso de erro
-            console.warn('⚠️ Usando dados mock devido ao erro na API');
-            
-            // Dados de exemplo baseados no escopo
-            const mockData = {
-                projectTitle: `Dados Mockados - ${projectScope.substring(0, 30)}...`,
-                category: 'web',
-                complexity: 'medium',
-                estimatedDuration: 45,
-                suggestedTech: ['React', 'Node.js', 'PostgreSQL'],
-                roles: [
-                    {
-                        id: 'role_1',
-                        title: 'Administrador',
-                        description: 'Usuário com acesso total ao sistema para gerenciar configurações e usuários',
-                        permissions: ['read', 'write'],
-                        complexity: 'medium'
-                    },
-                    {
-                        id: 'role_2',
-                        title: 'Usuário Final',
-                        description: 'Usuário padrão que utiliza as funcionalidades principais do sistema',
-                        permissions: ['read', 'write'],
-                        complexity: 'medium'
-                    }
-                ],
-                flows: [
-                    {
-                        id: 'flow_1',
-                        title: 'Fluxo de Autenticação',
-                        actor: 'role_1',
-                        type: 'primary',
-                        steps: [
-                            { order: 1, action: 'Acessar sistema', screen: 'screen_1', complexity: 'medium' },
-                            { order: 2, action: 'Inserir credenciais', screen: 'screen_2', complexity: 'medium' },
-                            { order: 3, action: 'Validar acesso', screen: 'screen_3', complexity: 'medium' },
-                            { order: 4, action: 'Acessar dashboard', screen: 'screen_4', complexity: 'medium' }
-                        ]
-                    },
-                    {
-                        id: 'flow_2',
-                        title: 'Fluxo Principal',
-                        actor: 'role_2',
-                        type: 'secondary',
-                        steps: [
-                            { order: 1, action: 'Navegar no sistema', screen: 'screen_1', complexity: 'medium' },
-                            { order: 2, action: 'Executar operação', screen: 'screen_2', complexity: 'medium' },
-                            { order: 3, action: 'Confirmar resultado', screen: 'screen_3', complexity: 'medium' }
-                        ]
-                    }
-                ],
-                entities: [
-                    { name: 'User', attributes: 5, relationships: 2, complexity: 'medium' },
-                    { name: 'Project', attributes: 8, relationships: 3, complexity: 'high' }
-                ],
-                integrations: [
-                    { name: 'Authentication', type: 'api', complexity: 'medium', provider: 'OAuth' }
-                ]
-            };
-            
-            return mockData;
+            // Relançar o erro para que seja tratado pela camada superior
+            throw new Error(`Falha na API da IA: ${error.message}`);
         }
     }
 
@@ -335,43 +276,7 @@ Guidelines:
         return transformedData;
     }
 
-    /**
-     * Dados mock simples para fallback
-     */
-    getSimpleMockData() {
-        return {
-            "roles": [
-                { 
-                    "title": "Administrador", 
-                    "description": "Gerencia todo o sistema, cadastra novos produtos e visualiza relatórios de vendas." 
-                }, 
-                { 
-                    "title": "Cliente", 
-                    "description": "Navega pelo e-commerce, realiza compras e acompanha o status de seus pedidos." 
-                }
-            ],
-            "flows": [
-                { 
-                    "title": "Fluxo de Compra (Happy Path)", 
-                    "steps": [
-                        "Cliente acessa o site e faz login.", 
-                        "Adiciona um produto ao carrinho.", 
-                        "Procede para o checkout e finaliza o pagamento.", 
-                        "Recebe a confirmação do pedido."
-                    ] 
-                }, 
-                { 
-                    "title": "Fluxo de Cadastro de Produto (Admin)", 
-                    "steps": [
-                        "Administrador acessa o painel.", 
-                        "Navega para a seção de produtos e clica em 'Adicionar Novo'.", 
-                        "Preenche os detalhes do produto (nome, preço, imagem).", 
-                        "Salva o produto, que se torna visível na loja."
-                    ] 
-                }
-            ]
-        };
-    }
+
 
     /**
      * Gera cálculo IFPUG usando IA baseado nos papéis e fluxos
@@ -493,9 +398,8 @@ Please analyze these requirements and provide detailed IFPUG function point calc
                 name: error.name
             });
             
-            // Fallback para cálculo mock em caso de erro
-            console.warn('⚠️ Usando cálculo IFPUG mock devido ao erro na API');
-            throw error; // Re-throw para que o caller possa usar fallback
+            // Relançar o erro para que seja tratado pela camada superior
+            throw new Error(`Falha no cálculo IFPUG da IA: ${error.message}`);
         }
     }
 
@@ -604,133 +508,7 @@ Please analyze these requirements and provide detailed IFPUG function point calc
         return vafMap[complexity] || 1.075;
     }
 
-    getMockData() {
-        return {
-            "projectTitle": "Sistema E-commerce Artesanal",
-            "category": "e-commerce",
-            "complexity": "medium",
-            "estimatedScreens": 12,
-            "suggestedTech": ["React", "Node.js", "PostgreSQL", "Stripe"],
-            "roles": [
-                {
-                    "id": "admin",
-                    "title": "Administrador",
-                    "description": "Gerencia todo o sistema, cadastra produtos e visualiza relatórios de vendas",
-                    "permissions": ["manage_products", "view_reports", "manage_users"],
-                    "complexity": "high"
-                },
-                {
-                    "id": "customer",
-                    "title": "Cliente",
-                    "description": "Navega pelo e-commerce, realiza compras e acompanha pedidos",
-                    "permissions": ["view_products", "add_to_cart", "checkout"],
-                    "complexity": "medium"
-                }
-            ],
-            "flows": [
-                {
-                    "id": "purchase_flow",
-                    "title": "Fluxo de Compra",
-                    "actor": "customer",
-                    "type": "primary",
-                    "steps": [
-                        {
-                            "order": 1,
-                            "action": "Acessar o site e fazer login",
-                            "screen": "login_page",
-                            "complexity": "low"
-                        },
-                        {
-                            "order": 2,
-                            "action": "Navegar e buscar produtos",
-                            "screen": "product_listing",
-                            "complexity": "medium"
-                        },
-                        {
-                            "order": 3,
-                            "action": "Adicionar produtos ao carrinho",
-                            "screen": "product_detail",
-                            "complexity": "medium"
-                        },
-                        {
-                            "order": 4,
-                            "action": "Finalizar compra e pagamento",
-                            "screen": "checkout",
-                            "complexity": "high"
-                        }
-                    ],
-                    "alternativeFlows": ["Pagamento recusado", "Produto fora de estoque"]
-                },
-                {
-                    "id": "product_management",
-                    "title": "Gerenciamento de Produtos",
-                    "actor": "admin",
-                    "type": "primary",
-                    "steps": [
-                        {
-                            "order": 1,
-                            "action": "Acessar painel administrativo",
-                            "screen": "admin_dashboard",
-                            "complexity": "low"
-                        },
-                        {
-                            "order": 2,
-                            "action": "Criar/Editar produto",
-                            "screen": "product_form",
-                            "complexity": "high"
-                        },
-                        {
-                            "order": 3,
-                            "action": "Publicar produto",
-                            "screen": "product_management",
-                            "complexity": "medium"
-                        }
-                    ],
-                    "alternativeFlows": ["Validação de dados", "Upload de imagens"]
-                }
-            ],
-            "entities": [
-                {
-                    "name": "User",
-                    "attributes": 8,
-                    "relationships": 3,
-                    "complexity": "medium"
-                },
-                {
-                    "name": "Product",
-                    "attributes": 12,
-                    "relationships": 4,
-                    "complexity": "high"
-                },
-                {
-                    "name": "Order",
-                    "attributes": 10,
-                    "relationships": 5,
-                    "complexity": "high"
-                },
-                {
-                    "name": "Category",
-                    "attributes": 4,
-                    "relationships": 1,
-                    "complexity": "low"
-                }
-            ],
-            "integrations": [
-                {
-                    "name": "Gateway de Pagamento",
-                    "type": "payment",
-                    "complexity": "high",
-                    "provider": "Stripe"
-                },
-                {
-                    "name": "Serviço de Email",
-                    "type": "notification",
-                    "complexity": "medium",
-                    "provider": "SendGrid"
-                }
-            ]
-        };
-    }
+
 }
 
 export { OpenRouterAPI };
